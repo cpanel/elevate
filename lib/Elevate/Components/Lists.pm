@@ -14,7 +14,11 @@ Elevate::Components::Lists
 
 =head2 pre_distro_upgrade
 
-noop
+Rewrite the DigitalOcean Ubuntu mirror in /etc/apt/sources.list, which
+do-release-upgrade does not recognize, to the official Ubuntu archive.
+do-release-upgrade disables entries that use an unknown mirror, which leaves
+the upgrade without the packages it needs.  The original file is saved as
+/etc/apt/sources.list.pre_elevate.
 
 =head2 post_distro_upgrade
 
@@ -33,7 +37,11 @@ use parent qw{Elevate::Components::Base};
 
 use Log::Log4perl qw(:easy);
 
-use constant APT_LIST_D => q[/etc/apt/sources.list.d];
+use constant APT_LIST_D           => q[/etc/apt/sources.list.d];
+use constant APT_SOURCES          => q[/etc/apt/sources.list];
+use constant APT_SOURCES_BACKUP   => q[/etc/apt/sources.list.pre_elevate];
+use constant DO_MIRROR_HOST       => q[mirrors.digitalocean.com];
+use constant PUBLIC_UBUNTU_MIRROR => q[archive.ubuntu.com];
 
 sub check ($self) {
     my $ok = 1;
@@ -157,6 +165,75 @@ sub _blocker_invalid_apt_lists ($self) {
     }
 
     return;
+}
+
+sub pre_distro_upgrade ($self) {
+    return unless Elevate::OS::needs_do_release_upgrade();
+
+    INFO('Looking for the DigitalOcean Ubuntu mirror');
+    $self->run_once('rewrite_unknown_apt_mirrors');
+    return;
+}
+
+sub rewrite_unknown_apt_mirrors ($self) {
+    my $sources = APT_SOURCES;
+    return unless -e $sources;
+
+    my $original = File::Slurper::read_binary($sources);
+    my @lines    = split /\n/, $original, -1;
+
+    INFO( sprintf( 'Read %d lines from %s', scalar @lines, $sources ) );
+
+    my $changed = 0;
+    foreach my $line (@lines) {
+        my $new = _rewrite_unknown_mirror_line($line);
+        if ( !defined $new ) {
+            WARN("Not rewriting '$line': unsupported format") if $line =~ m{^\s*deb(?:-src)?\s.*\Q@{[ DO_MIRROR_HOST ]}\E};
+            next;
+        }
+        INFO("Replacing DigitalOcean Ubuntu mirror: '$line' -> '$new'");
+        $line = $new;
+        $changed++;
+    }
+    INFO("Rewrote $changed DigitalOcean mirror line(s)");
+    return unless $changed;
+
+    my $backup         = APT_SOURCES_BACKUP;
+    my $created_backup = !-e $backup;
+    if ($created_backup) {
+        INFO("Backing up $sources to $backup");
+        File::Slurper::write_binary( $backup, $original );
+    }
+
+    File::Slurper::write_binary( $sources, join( "\n", @lines ) );
+
+    my $makecache = Elevate::PkgMgr::makecache();
+    if ( $makecache =~ m/\S/ms ) {
+        File::Slurper::write_binary( $sources, $original );
+        unlink $backup if $created_backup;
+        LOGDIE(<<~"EOS");
+        Unable to update the package lists after switching the DigitalOcean
+        Ubuntu mirror to @{[ PUBLIC_UBUNTU_MIRROR ]}.  $sources was restored to its original
+        contents.
+
+        $makecache
+        EOS
+    }
+
+    WARN("Changed $sources to use @{[ PUBLIC_UBUNTU_MIRROR ]}; the original is at $backup");
+
+    return;
+}
+
+# Returns the updated line when it is an active, stock Ubuntu archive entry
+# that uses the DigitalOcean mirror; undef otherwise.
+sub _rewrite_unknown_mirror_line ($line) {
+    return unless $line =~ m{^(\s*deb(?:-src)?\s+(?:\[[^\]]*\]\s+)?https?://)([^/\s]+)(/ubuntu/?\s+)([a-z]+(?:-(?:updates|security|backports|proposed))?)((?:\s+(?:main|restricted|universe|multiverse))+(?:\s*|\s+\#.*))$};
+    my ( $prefix, $host, $path, $suite, $components ) = ( $1, $2, $3, $4, $5 );
+
+    return unless lc $host eq DO_MIRROR_HOST;
+
+    return $prefix . PUBLIC_UBUNTU_MIRROR . $path . $suite . $components;
 }
 
 sub post_distro_upgrade ($self) {

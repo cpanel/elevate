@@ -140,6 +140,102 @@ my %os_hash = (
 }
 
 {
+    note 'pre_distro_upgrade';
+
+    set_os_to( 'ubuntu', 22 );
+
+    my $sources = '/etc/apt/sources.list';
+    my $backup  = '/etc/apt/sources.list.pre_elevate';
+
+    my $mock_sources = Test::MockFile->file($sources);
+    my $mock_backup  = Test::MockFile->file($backup);
+
+    my $makecache_calls = 0;
+    my $makecache_ret   = '';
+    $mock_pkgmgr->redefine( makecache => sub { $makecache_calls++; return $makecache_ret; } );
+
+    is( $comp->rewrite_unknown_apt_mirrors(), undef, 'Nothing to do when sources.list does not exist' );
+
+    my $official = <<~'EOS';
+    deb http://archive.ubuntu.com/ubuntu/ jammy main restricted
+    deb http://us.archive.ubuntu.com/ubuntu/ jammy-updates main restricted
+    deb http://security.ubuntu.com/ubuntu/ jammy-security main restricted
+    EOS
+    $mock_sources->contents($official);
+    $comp->rewrite_unknown_apt_mirrors();
+    is( $mock_sources->contents(), $official, 'Official mirrors are left alone' );
+    is( $mock_backup->contents(),  undef,     'No backup is made when nothing changed' );
+    is( $makecache_calls,          0,         'apt is not refreshed when nothing changed' );
+
+    my $untouched = <<~'EOS';
+    # deb http://mirrors.digitalocean.com/ubuntu/ jammy main restricted
+    deb https://repo.mysql.com/apt/ubuntu/ jammy mysql-8.0
+    deb [arch=amd64] https://repo.example.com/ubuntu/ jammy stable
+    deb mirror://mirrors.ubuntu.com/mirrors.txt jammy main restricted
+    deb https://packages.vendor.example/ubuntu jammy main
+    deb http://apt-proxy.corp.example/ubuntu/ jammy main restricted
+    EOS
+    $mock_sources->contents($untouched);
+    $comp->rewrite_unknown_apt_mirrors();
+    is( $mock_sources->contents(), $untouched, 'Commented lines, third-party repos, other mirrors and non-http schemes are left alone' );
+
+    $mock_sources->contents(<<~'EOS');
+    deb http://mirrors.digitalocean.com/ubuntu/ jammy main restricted
+    deb-src [arch=amd64] https://mirrors.digitalocean.com/ubuntu/ jammy-updates main restricted universe
+    deb https://repo.mysql.com/apt/ubuntu/ jammy mysql-8.0
+    EOS
+
+    $comp->rewrite_unknown_apt_mirrors();
+    is(
+        $mock_sources->contents(),
+        <<~'EOS',
+    deb http://archive.ubuntu.com/ubuntu/ jammy main restricted
+    deb-src [arch=amd64] https://archive.ubuntu.com/ubuntu/ jammy-updates main restricted universe
+    deb https://repo.mysql.com/apt/ubuntu/ jammy mysql-8.0
+    EOS
+        'Unknown mirrors are rewritten; options, suite and components are preserved; third-party repos are untouched',
+    );
+    like( $mock_backup->contents(), qr{mirrors\.digitalocean\.com}, 'The original file was backed up' );
+    is( $makecache_calls, 1, 'apt is refreshed after the rewrite' );
+
+    $mock_sources->contents("deb http://mirrors.digitalocean.com/ubuntu/ jammy main\n");
+    $comp->rewrite_unknown_apt_mirrors();
+    like( $mock_backup->contents(), qr{jammy main restricted}, 'An existing backup is not overwritten' );
+
+    $mock_sources->contents("deb http://mirrors.digitalocean.com/ubuntu/ jammy main restricted # DO mirror\n");
+    $comp->rewrite_unknown_apt_mirrors();
+    is(
+        $mock_sources->contents(),
+        "deb http://archive.ubuntu.com/ubuntu/ jammy main restricted # DO mirror\n",
+        'A trailing comment is preserved',
+    );
+
+    unlink $backup;
+    $mock_sources->contents("deb http://mirrors.digitalocean.com/ubuntu/ jammy main\n");
+    $makecache_ret = "E: something broke\n";
+    like(
+        dies { $comp->rewrite_unknown_apt_mirrors() },
+        qr{restored to its original}i,
+        'Dies when apt cannot refresh after the rewrite',
+    );
+    is( $mock_sources->contents(), "deb http://mirrors.digitalocean.com/ubuntu/ jammy main\n", 'The original sources.list is restored on failure' );
+    is( $mock_backup->contents(),  undef,                                                      'The backup made by the failed run is removed' );
+
+    my @run_once;
+    $mock_comp->redefine( run_once => sub { push @run_once, $_[1]; return; } );
+    $comp->pre_distro_upgrade();
+    is( \@run_once, ['rewrite_unknown_apt_mirrors'], 'pre_distro_upgrade runs the rewrite once' );
+
+    @run_once = ();
+    set_os_to( 'alma', 8 );
+    $comp->pre_distro_upgrade();
+    is( \@run_once, [], 'Nothing is done when the OS does not use do-release-upgrade' );
+
+    $mock_comp->unmock('run_once');
+    $mock_pkgmgr->unmock('makecache');
+}
+
+{
     note 'post_distro_upgrade';
 
     set_os_to( 'ubuntu', 20 );

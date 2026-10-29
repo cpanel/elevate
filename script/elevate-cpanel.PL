@@ -1067,6 +1067,11 @@ sub run_stage_3 ($self) {
         # make sure it does not exist before invoking the script.
         Elevate::PkgMgr::remove_cpanel_exclude_packages_file();
 
+        # do-release-upgrade disables entries that use a mirror it does not
+        # recognize, so swap those for the official archive first (RE-1676).
+        INFO('Checking APT mirrors before do-release-upgrade');
+        $self->run_component_once( 'Lists' => 'pre_distro_upgrade' );
+
         INFO('Running do-release-upgrade');
         my $ret = $self->ssystem_capture_output( '/usr/bin/do-release-upgrade', '-f', 'DistUpgradeViewNonInteractive' );
 
