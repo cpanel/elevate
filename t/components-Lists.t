@@ -172,16 +172,15 @@ my %os_hash = (
     deb https://repo.mysql.com/apt/ubuntu/ jammy mysql-8.0
     deb [arch=amd64] https://repo.example.com/ubuntu/ jammy stable
     deb mirror://mirrors.ubuntu.com/mirrors.txt jammy main restricted
-    deb https://packages.vendor.example/ubuntu jammy main
-    deb http://apt-proxy.corp.example/ubuntu/ jammy main restricted
     EOS
     $mock_sources->contents($untouched);
     $comp->rewrite_unknown_apt_mirrors();
-    is( $mock_sources->contents(), $untouched, 'Commented lines, third-party repos, other mirrors and non-http schemes are left alone' );
+    is( $mock_sources->contents(), $untouched, 'Commented lines, third-party repos and non-http schemes are left alone' );
 
     $mock_sources->contents(<<~'EOS');
     deb http://mirrors.digitalocean.com/ubuntu/ jammy main restricted
     deb-src [arch=amd64] https://mirrors.digitalocean.com/ubuntu/ jammy-updates main restricted universe
+    deb http://mirror.hetzner.com/ubuntu/ jammy-security main
     deb https://repo.mysql.com/apt/ubuntu/ jammy mysql-8.0
     EOS
 
@@ -191,6 +190,7 @@ my %os_hash = (
         <<~'EOS',
     deb http://archive.ubuntu.com/ubuntu/ jammy main restricted
     deb-src [arch=amd64] https://archive.ubuntu.com/ubuntu/ jammy-updates main restricted universe
+    deb http://archive.ubuntu.com/ubuntu/ jammy-security main
     deb https://repo.mysql.com/apt/ubuntu/ jammy mysql-8.0
     EOS
         'Unknown mirrors are rewritten; options, suite and components are preserved; third-party repos are untouched',

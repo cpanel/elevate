@@ -157,8 +157,6 @@ The following issues with apt lists can cause ELevate to block your upgrade:
  * Apt has packages that are held back from upgrades as reported by `apt-mark showhold`. This can prevent `do-release-upgrade` from upgrading your system.
  * Any unsupported list files are in the `/etc/apt/sources.list.d` directory.
 
-Separately, `do-release-upgrade` only trusts Ubuntu's official mirrors. If an active entry in `/etc/apt/sources.list` uses the DigitalOcean mirror (`mirrors.digitalocean.com`), ELevate rewrites it to `archive.ubuntu.com` just before running `do-release-upgrade` and saves the original file as `/etc/apt/sources.list.pre_elevate`. You can delete that copy once the upgrade has finished.
-
 ### YUM repositories
 
 This section **only** applies to RHEL-based systems.
