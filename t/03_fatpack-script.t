@@ -18,7 +18,15 @@ system(qw{make --quiet build}) and die "Failed to fatpack elevate-cpanel\n";
 
 note 'Checking git status';
 my $status = `git status --short`;
-my @lines  = split "\n", $status;
+
+# A git failure prints nothing on stdout, which would read as a clean tree.
+is( $?, 0, 'git status ran successfully' ) or do {
+    diag "git status exited with " . ( $? >> 8 ) . "; cannot verify that elevate-cpanel is up to date";
+    done_testing();
+    exit;
+};
+
+my @lines = split "\n", $status;
 @lines = grep { $_ !~ /^\s*$/ } @lines;
 
 is( scalar @lines, 0, 'git status returned cleanly' ) or do {
