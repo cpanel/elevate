@@ -1,0 +1,19 @@
+# Kōan review approval rules for webpros-cpanel/app-elevate-cpanel: the kit's relaxed profile.
+# Guide: https://github.com/webpros-sandbox/koan-bot/blob/main/docs/users/review-approval.md
+# Installed by /bot-review-install (engineering-kit-bot-review 1.2.1), case CP2-588.
+#
+# The kit writes this profile for a branch that requires 2 approvals or more.
+# main needs 1 approval with code-owner review, and the bot is a code owner
+# here (directly or through @webpros-cpanel/cpanel-maintain), so a bot
+# APPROVE alone can merge what these rules allow once the Kōan instance opts
+# this project in. The team lead chose relaxed over docs-and-tests knowing
+# that.
+# The deny list holds CI and what builds or governs this repository; grow it
+# each time a reviewer says "never the bot". The mode is set on the Kōan
+# instance; this file holds only the rules.
+review:
+  approval:
+    allow: ["**"]
+    deny: [".github/**", "**/Makefile", "Makefile.PL", ".githooks/**", "**/cpanfile", ".mcp.json", ".commit-flavor", ".branched_from*", "**/*.tf", "**/*.hcl"]
+    max_changed_lines: 1000
+    max_effort: 4
