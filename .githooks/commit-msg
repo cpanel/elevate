@@ -1,23 +1,20 @@
 #!/usr/bin/env bash
-# harness-template: commit-msg/cpanel v2 — written by repo-files-lock.mjs; spoke-upgrade and harness-lint read it. Keep it when you tune this gate.
+# harness-template: commit-msg/cpanel v3 — written by repo-files-lock.mjs; spoke-upgrade and harness-lint read it. Keep it when you tune this gate.
 # commit-msg — cPanel/WHM flavour. A RATCHET, not a wall.
 #
 # Unlike the other two flavours, no regex for the cPanel format existed anywhere before this file.
 # The rules are prose in engineering-commit/references/cpanel.md, and a gate written straight from
 # that prose rejects about a third of what the team actually commits.
 #
-# Measured against app-elevate-cpanel's last 200 non-merge commits at 64f1fa6, 2026-09-30 (re-measured
-# here, as the header below requires — the hub's own numbers do not transfer):
+# Measured against 300 real commits (145 non-merge) in webpros-cpanel/cpanel-whm, 2026-09-17:
 #
 #   rule                            compliance    gating it hard would
 #   ------------------------------  -----------   -------------------------------
-#   no case number in line 1         99.5%        reject 1/200
-#   `Case XXX-N:` in the body        49.5%        reject 101/200 (48 of them are the release
-#                                                  and version-bump commits `make release` writes)
-#   subject <= 50 characters           79%         reject 42/200
+#   no case number in line 1        100%          cost nothing
+#   `Case XXX-N:` in the body        77%          reject 23% of real commits
+#   subject <= 50 characters         65%          reject 35% of real commits
 #
-# Rule 1 clears HARDEN_AT (95); the team keeps it at warn until it chooses to promote it. The other
-# two stay warn.
+# So only the rule already at 100% is hard by default. The other two warn.
 #
 # ⚠️ THE LEVELS BELOW ARE THE TEAM'S DECISION, NOT THIS FILE'S.
 # Re-measure on the repository you are installing into — do not trust the numbers above for a
@@ -28,19 +25,48 @@
 #   git config core.hooksPath .githooks
 set -euo pipefail
 
+# Once this check passes, each executable file in .githooks/commit-msg.d/ runs, in name order, with
+# the same arguments. A platform or a team adds its own commit-msg check there, so no one has to own
+# this file, and a harness upgrade cannot drop their check. The first step that fails stops the
+# commit. The EXIT trap catches every way out of this file, so an early `exit 0` still runs them.
+# Every way this file accepts a message goes through `pass`. bash 3.2 (macOS) enters an EXIT trap
+# with $? = 0 after a `set -u` abort, so a zero status alone would turn a crash into a pass.
+hook_args=("$@")
+gate_passed=
+pass() { gate_passed=1; exit 0; }
+run_commit_msg_steps() {
+  local rc=$? top step
+  [ "$rc" -eq 0 ] || exit "$rc"
+  [ -n "$gate_passed" ] || exit 1
+  top=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+  for step in "$top"/.githooks/commit-msg.d/*; do
+    [ -f "$step" ] && [ -x "$step" ] || continue
+    "$step" ${hook_args[@]+"${hook_args[@]}"} || {
+      rc=$?
+      echo "commit-msg: $(basename "$step") failed (exit $rc) — commit refused" >&2
+      exit "$rc"
+    }
+  done
+}
+trap run_commit_msg_steps EXIT
+
 # ── Ratchet levels ───────────────────────────────────────────────────────────
 # hard = reject the commit   warn = print and allow   off = do not check
 #
-# The percentages above are from REPLAYING THIS FILE's rules over this repository's last 200
-# non-merge commits, 2026-09-30 — not from reading the prose that describes the format. Re-measure this repo again before changing any level below.
+# The percentages are from REPLAYING THIS FILE over 300 real non-merge commits on cpanel-whm,
+# 2026-09-18 — not from reading the prose that describes the format. Re-measure on your own repo;
+# these are cPanel's numbers, and step 1 of the install session exists to produce yours.
 #
-# A rule hardens when it MEASURES clean, not on a date somebody picked. Re-run the replay; when a
-# rule holds at HARDEN_AT or better over the trailing window, promote it and record that you did.
+#   clean pass 55%   warn 43%   rejected 0.7%
+#
+# A rule hardens when it MEASURES clean, not on a date somebody picked. A date on a rule sitting at
+# 59% only schedules the day the gate gets switched off, and a switched-off gate reports nothing at
+# all. Re-run the replay; when a rule holds at HARDEN_AT or better over the trailing window, promote
+# it and record that you did.
 HARDEN_AT=95                      # percent, over the trailing 200 non-merge commits
-LEVEL_NO_CASE_IN_SUBJECT="warn"   # measured 99.5% (199/200) — clears HARDEN_AT; promotion is the team's call
-LEVEL_BODY_CASE_LINE="warn"       # measured 49.5% (99/200) — required for PR-bound work, skippable for
-                                   # a direct-to-main fixup; warn reminds without blocking either
-LEVEL_SUBJECT_LENGTH="warn"       # measured 79% (158/200)
+LEVEL_NO_CASE_IN_SUBJECT="hard"   # measured 99.3% — 2 rejections in 300, both real violations
+LEVEL_BODY_CASE_LINE="warn"       # measured 73%
+LEVEL_SUBJECT_LENGTH="warn"       # measured 59%
 SUBJECT_MAX=50
 
 # Identifiers shaped like a case key that never are one. Replaying 3000 cpanel-whm subjects
@@ -61,7 +87,7 @@ header=$(awk '!/^[[:space:]]*(#|$)/ { print; exit }' "$msg_file")
 body=$(grep -vE '^\s*#' "$msg_file" | tail -n +2)
 
 case "$header" in
-  "Merge "*|"Revert "*|"fixup! "*|"squash! "*) exit 0 ;;
+  "Merge "*|"Revert "*|"fixup! "*|"squash! "*) pass ;;
 esac
 
 fail=0
@@ -119,4 +145,4 @@ fi
 if [ "$warned" -ne 0 ]; then
   echo "commit-msg: committed anyway — the rules above are warnings in this repository." >&2
 fi
-exit 0
+pass
