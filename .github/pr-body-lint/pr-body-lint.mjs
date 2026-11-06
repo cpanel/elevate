@@ -91,7 +91,7 @@ export function loadConfig(path) {
   if (!Number.isInteger(c.minLength) || c.minLength < 0) {
     throw new Error(`${path}: "minLength" must be a whole number, 0 or more.`);
   }
-  for (const key of ["requiredSections", "exempt"]) {
+  for (const key of ["requiredSections", "warnSections", "exempt"]) {
     if (c[key] === undefined) c[key] = [];
     if (!Array.isArray(c[key]) || c[key].some((s) => typeof s !== "string" || !s.trim())) {
       throw new Error(`${path}: "${key}" must be a list of non-empty strings.`);
@@ -107,12 +107,16 @@ function sameAuthor(a, b) {
 }
 
 /**
- * Judge one body. Returns { ok, exempt, written, problems[] }, where `written` is the count of
- * characters the author wrote — what minLength is measured against.
+ * Judge one body. Returns { ok, exempt, written, problems[], warnings[] }, where `written` is the
+ * count of characters the author wrote — what minLength is measured against.
+ *
+ * `requiredSections` fail the check. `warnSections` (T211) are the same test reported as a warning
+ * that never fails it: the rung below required, for a section the repo has not measured at the hard
+ * bar yet. Risk and How to revert start there, at 0% compliance on the hubs measured 2026-10-30.
  */
 export function judge(body, { config, template = new Set(), author = "" }) {
   if (config.exempt.some((e) => sameAuthor(e, author))) {
-    return { ok: true, exempt: true, written: 0, problems: [] };
+    return { ok: true, exempt: true, written: 0, problems: [], warnings: [] };
   }
   const lines = stripComments(body).split("\n");
   const authored = (l) => {
@@ -130,7 +134,8 @@ export function judge(body, { config, template = new Set(), author = "" }) {
     );
   }
 
-  for (const want of config.requiredSections) {
+  // One section test, for both lists: present as a heading, and with text the author wrote under it.
+  const sectionProblem = (want) => {
     const target = want.replace(/^#+\s*/, "").trim().toLowerCase();
     let level = 0, seen = false, filled = false;
     for (const l of lines) {
@@ -142,11 +147,23 @@ export function judge(body, { config, template = new Set(), author = "" }) {
       }
       if (level && authored(l)) filled = true;
     }
-    if (!seen) problems.push(`The PR description has no "${want}" section.`);
-    else if (!filled) problems.push(`The "${want}" section is empty. Fill it in.`);
+    if (!seen) return `The PR description has no "${want}" section.`;
+    if (!filled) return `The "${want}" section is empty. Fill it in.`;
+    return null;
+  };
+  const warnings = [];
+
+  for (const want of config.requiredSections) {
+    const missing = sectionProblem(want);
+    if (missing) problems.push(missing);
   }
 
-  return { ok: problems.length === 0, exempt: false, written, problems };
+  for (const want of config.warnSections) {
+    const missing = sectionProblem(want);
+    if (missing) warnings.push(missing);
+  }
+
+  return { ok: problems.length === 0, exempt: false, written, problems, warnings };
 }
 
 function arg(argv, flag, fallback) {
@@ -175,6 +192,9 @@ function main(argv) {
       console.log(`pr-body-lint: PASS — ${process.env.PR_AUTHOR} is on the exempt list in ${CONFIG_REL}.`);
       return 0;
     }
+    for (const w of r.warnings) {
+      console.log(github ? `::warning title=pr-body-lint::${w} It is a warning: the check still passes.` : `WARN: ${w}`);
+    }
     if (r.ok) {
       console.log(`pr-body-lint: PASS — ${r.written} characters written (minimum ${config.minLength}).`);
       return 0;
@@ -197,11 +217,16 @@ function main(argv) {
     }
     const prs = JSON.parse(readFileSync(file, "utf8"));
     const failed = [];
+    let warned = 0;
     for (const pr of prs) {
       const r = judge(pr.body, { config, template, author: pr.author?.login });
       if (!r.ok) failed.push(`#${pr.number} (${pr.author?.login}, ${r.written} chars): ${r.problems.join(" ")}`);
+      if (!r.exempt && r.warnings.length) warned++;
     }
     console.log(`pr-body-lint replay: ${failed.length} of ${prs.length} PRs would fail.`);
+    if (config.warnSections.length) {
+      console.log(`  ${warned} of ${prs.length} would be warned on ${config.warnSections.join(", ")} — the compliance number that decides when they move to requiredSections.`);
+    }
     for (const f of failed) console.log(`  ${f}`);
     return failed.length ? 1 : 0;
   }
