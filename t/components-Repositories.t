@@ -125,6 +125,48 @@ is(
     "Using unknown repo with mixed disabled / enabled"
 );
 
+note "Plain-string vetted repo IDs match exactly, not as substrings (RE-1691)";
+
+$mock_unknown_repo->contents("[cr]\nenabled=1\n");
+is $yum->_check_yum_repos(), {}, "exact plain-string repo ID 'cr' is vetted";
+
+foreach my $id (qw{crowdsec mycrazy-repo database}) {
+    $mock_unknown_repo->contents("[$id]\nenabled=1\n");
+    is $yum->_check_yum_repos(), { $unvetted => 1, $unused_repo_enabled => 1 }, "'$id' is not vetted just because it contains a vetted plain-string ID";
+}
+
+# Stock repo IDs captured from the official centos:7 and almalinux:8/9 images.
+my %stock_repo_ids = (
+    'cent 7' => [
+        qw{base updates extras centosplus cr fasttrack c7-media base-source updates-source extras-source centosplus-source base-debuginfo},
+        qw{C7.0.1406-base C7.8.2003-updates C7.8.2003-extras C7.8.2003-centosplus C7.8.2003-fasttrack},
+    ],
+    'alma 8' => [qw{baseos appstream extras powertools baseos-source appstream-source extras-source powertools-source baseos-debuginfo appstream-debuginfo extras-debuginfo powertools-debuginfo}],
+    'alma 9' => [qw{baseos appstream extras crb baseos-source appstream-source extras-source crb-source baseos-debuginfo appstream-debuginfo extras-debuginfo crb-debuginfo}],
+);
+foreach my $os ( sort keys %stock_repo_ids ) {
+    set_os_to( split ' ', $os );
+    $mock_unknown_repo->contents( join "\n", map { "[$_]\nenabled=1\n" } $stock_repo_ids{$os}->@* );
+    is $yum->_check_yum_repos(), {}, "$os: stock repo IDs and their -source/-debuginfo siblings raise no blockers";
+}
+
+# TuxCare alt-common-release repo IDs (see t/components-ELS.t); they must stay vetted.
+$mock_unknown_repo->contents( join "\n", map { "[$_]\nenabled=1\n" } qw{alt-common alt-common-rollout-1 alt-common-rollout-12 alt-common-rollout-1-bypass} );
+is $yum->_check_yum_repos(), {}, "alt-common and its rollout/bypass slots are vetted";
+
+foreach my $id (qw{alt-common-foo myalt-common alt-common-rollout-x}) {
+    $mock_unknown_repo->contents("[$id]\nenabled=1\n");
+    is $yum->_check_yum_repos(), { $unvetted => 1, $unused_repo_enabled => 1 }, "'$id' is not vetted by the alt-common pattern";
+}
+
+$mock_unknown_repo->contents("[cr ]\nenabled=1\n");
+is $yum->_check_yum_repos(), {}, "trailing whitespace in a section header is ignored";
+
+$mock_unknown_repo->contents("[epel-testing]\nenabled=1\n");
+is $yum->_check_yum_repos(), {}, "qr// entries still match";
+
+$mock_unknown_repo->unlink;
+
 note "Testing invalid syntax in repo";
 
 $mock_unknown_repo->unlink;

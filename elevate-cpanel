@@ -7188,7 +7188,7 @@ EOS
             my $check_last_known_repo = sub {
                 return unless length $current_repo_name;
 
-                my $is_vetted = grep { $current_repo_name =~ m/$_/ } @vetted_repos;
+                my $is_vetted = grep { ref $_ ? $current_repo_name =~ $_ : $current_repo_name eq $_ } @vetted_repos;
 
                 if ( !$is_vetted ) {
                     $status{'UNVETTED'} = 1;
@@ -7242,7 +7242,8 @@ EOS
                 if ( $line =~ qr{^\s*\[\s*(.+)\s*\]} ) {
                     $check_last_known_repo->();
 
-                    $current_repo_name             = $1;
+                    $current_repo_name = $1;
+                    $current_repo_name =~ s{\s+\z}{};      # the (.+) capture keeps trailing padding, which eq no longer tolerates
                     $current_repo_enabled          = 1;    # assume enabled unless explicitely disabled
                     $current_repo_use_valid_syntax = 1;
 
@@ -8755,7 +8756,7 @@ EOF
 
     sub vetted_yum_repo ($self) {
         my @vetted_cloudlinux_yum_repo = (
-            qr/^cloudlinux(?:-(?:base|updates|extras|compat|imunify360|elevate))?$/,
+            qr/^cloudlinux(?:-(?:base|updates(?:-testing)?|extras|compat|imunify360|elevate))?$/,
 
             qr/^cloudlinux-\$basearch-server-\$releasever$/,
             qr/^cloudlinux-(?:x86_64|aarch64|i386)-server-[0-9]+(?:-(?:source|debuginfo))?$/,
@@ -8911,15 +8912,15 @@ EOF
     );
 
     use constant vetted_yum_repo => (
-        'alt-common',
-        'base',
+        qr/^alt-common(?:-rollout-[0-9]+(?:-bypass)?)?$/,    # TuxCare alt-common-release: base and gradual-rollout slots
         'c7-media',
+
+        qr/^(?:C7\.[0-9]\.[0-9]{4}-)?(?:base|updates|extras|centosplus|fasttrack|cr|baseos|appstream|crb|powertools)(?:-(?:source|debuginfo))?$/,
+
         qr/^centos-kernel(?:-experimental)?$/,
-        'centosplus',
         'cp-dev-tools',
         'cpanel-addons-production-feed',
         'cpanel-plugins',
-        'cr',
         'ct-preset',
         'digitalocean-agent',
         'droplet-agent',
@@ -8928,8 +8929,6 @@ EOF
         qr/^elasticsearch(?:7\.x)?$/,
         qr/^elevate(?:-source)?$/,
         qr/^epel(?:-testing)?$/,
-        'extras',
-        'fasttrack',
         'imunify360',
         'imunify360-ea-php-hardened',
         qr/^imunify360-rollout-[0-9]+$/,
@@ -8940,7 +8939,6 @@ EOF
         'kernelcare',
         qr/^ul($|_)/,
         'hgdedi',
-        'updates',
         'r1soft',
         qr/^panopta(?:\.repo)?$/,
         qr/^fortimonitor(?:\.repo)?$/,

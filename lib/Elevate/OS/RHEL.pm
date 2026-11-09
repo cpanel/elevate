@@ -39,15 +39,17 @@ use constant vetted_mysql_yum_repo_ids => (
 );
 
 use constant vetted_yum_repo => (
-    'alt-common',
-    'base',
+    qr/^alt-common(?:-rollout-[0-9]+(?:-bypass)?)?$/,    # TuxCare alt-common-release: base and gradual-rollout slots
     'c7-media',
+
+    # Stock distro repo IDs (CentOS 7 incl. its C7.x.xxxx vault repos, AlmaLinux 8/9) and
+    # their -source/-debuginfo siblings.  Exact match only: RE-1691.
+    qr/^(?:C7\.[0-9]\.[0-9]{4}-)?(?:base|updates|extras|centosplus|fasttrack|cr|baseos|appstream|crb|powertools)(?:-(?:source|debuginfo))?$/,
+
     qr/^centos-kernel(?:-experimental)?$/,
-    'centosplus',
     'cp-dev-tools',
     'cpanel-addons-production-feed',
     'cpanel-plugins',
-    'cr',
     'ct-preset',
     'digitalocean-agent',
     'droplet-agent',
@@ -56,8 +58,6 @@ use constant vetted_yum_repo => (
     qr/^elasticsearch(?:7\.x)?$/,
     qr/^elevate(?:-source)?$/,
     qr/^epel(?:-testing)?$/,
-    'extras',
-    'fasttrack',
     'imunify360',
     'imunify360-ea-php-hardened',
     qr/^imunify360-rollout-[0-9]+$/,
@@ -68,7 +68,6 @@ use constant vetted_yum_repo => (
     'kernelcare',
     qr/^ul($|_)/,
     'hgdedi',
-    'updates',
     'r1soft',
     qr/^panopta(?:\.repo)?$/,
     qr/^fortimonitor(?:\.repo)?$/,
