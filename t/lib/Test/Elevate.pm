@@ -30,6 +30,7 @@ our @EXPORT = qw(
   set_os_to_cloudlinux_8
   set_os_to_ubuntu_20
   set_os_to_ubuntu_22
+  set_os_to_ubuntu_24
   set_os_to
   unmock_os
 );
@@ -253,6 +254,12 @@ sub set_os_to_ubuntu_22 {
     return;
 }
 
+sub set_os_to_ubuntu_24 {
+    note 'Mock Elevate::OS singleton to think this server is Ubuntu 24';
+    $Elevate::OS::OS = bless {}, 'Elevate::OS::Ubuntu24';
+    return;
+}
+
 sub set_os_to ( $os, $version ) {
     return set_os_to_centos_7     if $os =~ m/^cent/i   && $version == 7;
     return set_os_to_cloudlinux_7 if $os =~ m/^cloud/i  && $version == 7;
@@ -261,6 +268,7 @@ sub set_os_to ( $os, $version ) {
     return set_os_to_cloudlinux_8 if $os =~ m/^cloud/i  && $version == 8;
     return set_os_to_ubuntu_20    if $os =~ m/^ubuntu/i && $version == 20;
     return set_os_to_ubuntu_22    if $os =~ m/^ubuntu/i && $version == 22;
+    return set_os_to_ubuntu_24    if $os =~ m/^ubuntu/i && $version == 24;
 
     die "Unknown os:  $os $version\n";
 }

@@ -7,6 +7,7 @@
 
 use lib '/usr/local/cpanel/';
 
+use Cpanel::OS              ();
 use Cpanel::JSON            ();
 use Cpanel::SafeRun::Simple ();
 use Cpanel::SafeRun::Object ();
@@ -79,7 +80,8 @@ subtest 'Preserve PHP versions' => sub {
     plan tests => $expected_tests * 2 + 1;
 
     my $default_php_version = run_api(qw{whmapi1 php_get_system_default_version});
-    is( $default_php_version->{data}{version}, 'ea-php81', 'Default PHP version remains unchanged' );
+    my $expected_default    = Cpanel::OS::distro() eq 'ubuntu' && Cpanel::OS::major() == 26 ? 'ea-php82' : 'ea-php81';    # matches t/integration/setup
+    is( $default_php_version->{data}{version}, $expected_default, 'Default PHP version remains unchanged' );
 
     my $inherited_domains_result = run_api(qw{whmapi1 php_get_impacted_domains system_default=1});
     my %inherited_domains        = map { $_ => 1 } @{ $inherited_domains_result->{data}{domains} };
@@ -134,8 +136,16 @@ sub run_api {
     my ( $api, @call_args ) = @_;
     my $out = {};
     {
+        # Parse stdout alone: a hook may log to stderr (cpanel-meridian-plugin's
+        # CreateAccount hook logs "Recorded initial theme" at info), which is no JSON.
+        my $run = Cpanel::SafeRun::Object->new(
+            program => "/usr/local/cpanel/bin/$api",
+            args    => [ '--output=json', @call_args ],
+        );
+        note "$api @call_args: " . $run->stderr() if length $run->stderr();
+
         local $@;
-        $out = eval { Cpanel::JSON::Load( run_get_output( "/usr/local/cpanel/bin/$api", '--output=json', @call_args ) ) };
+        $out = eval { Cpanel::JSON::Load( $run->stdout() ) };
         warn $@ if $@;
     }
     warn "$api @call_args failed: $out->{'metadata'}{'reason'}" if ( exists $out->{metadata}{result} && $out->{'metadata'}{'result'} != 1 ) || ( exists $out->{result}{status} && $out->{result}{status} != 1 );

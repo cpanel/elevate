@@ -15,6 +15,7 @@ BEGIN {    # Suppress load of all of these at earliest point.
     $INC{'Elevate/Components/Base.pm'}                   = 'script/elevate-cpanel.PL.static';
     $INC{'Elevate/Components.pm'}                        = 'script/elevate-cpanel.PL.static';
     $INC{'Elevate/Components/AbsoluteSymlinks.pm'}       = 'script/elevate-cpanel.PL.static';
+    $INC{'Elevate/Components/AppArmor.pm'}               = 'script/elevate-cpanel.PL.static';
     $INC{'Elevate/Components/AutoSSL.pm'}                = 'script/elevate-cpanel.PL.static';
     $INC{'Elevate/Components/BootKernel.pm'}             = 'script/elevate-cpanel.PL.static';
     $INC{'Elevate/Components/CCS.pm'}                    = 'script/elevate-cpanel.PL.static';
@@ -77,6 +78,7 @@ BEGIN {    # Suppress load of all of these at earliest point.
     $INC{'Elevate/OS/Ubuntu.pm'}                         = 'script/elevate-cpanel.PL.static';
     $INC{'Elevate/OS/Ubuntu20.pm'}                       = 'script/elevate-cpanel.PL.static';
     $INC{'Elevate/OS/Ubuntu22.pm'}                       = 'script/elevate-cpanel.PL.static';
+    $INC{'Elevate/OS/Ubuntu24.pm'}                       = 'script/elevate-cpanel.PL.static';
     $INC{'Elevate/PkgMgr.pm'}                            = 'script/elevate-cpanel.PL.static';
     $INC{'Elevate/PkgMgr/APT.pm'}                        = 'script/elevate-cpanel.PL.static';
     $INC{'Elevate/PkgMgr/Base.pm'}                       = 'script/elevate-cpanel.PL.static';
@@ -311,6 +313,7 @@ BEGIN {    # Suppress load of all of these at earliest point.
     use Elevate::Components::Base ();
 
     use Elevate::Components::AbsoluteSymlinks       ();
+    use Elevate::Components::AppArmor               ();
     use Elevate::Components::AutoSSL                ();
     use Elevate::Components::BootKernel             ();
     use Elevate::Components::CCS                    ();
@@ -394,6 +397,7 @@ BEGIN {    # Suppress load of all of these at earliest point.
       Repositories
       Lists
       JetBackup
+      WPToolkit
       KernelCare
       NICs
       NetworkManager
@@ -407,6 +411,7 @@ BEGIN {    # Suppress load of all of these at earliest point.
     };
 
     our @NOOP_CHECKS = qw{
+      AppArmor
       CCS
       DatabaseUpgrade
       ELS
@@ -429,7 +434,6 @@ BEGIN {    # Suppress load of all of these at earliest point.
       Ufw
       UnconvertedModules
       UpdateReleaseUpgrades
-      WPToolkit
       cPanelPlugins
       cPanelPrep
       Acronis
@@ -677,6 +681,38 @@ EOS
     1;
 
 }    # --- END lib/Elevate/Components/AbsoluteSymlinks.pm
+
+{    # --- BEGIN lib/Elevate/Components/AppArmor.pm
+
+    package Elevate::Components::AppArmor;
+
+    use cPstrict;
+
+    use Cpanel::SafeDir::MK ();
+
+    # use Log::Log4perl qw(:easy);
+    INIT { Log::Log4perl->import(qw{:easy}); }
+
+    # use Elevate::Components::Base();
+    our @ISA;
+    BEGIN { push @ISA, qw(Elevate::Components::Base); }
+
+    use constant APPARMOR_DIR => '/etc/apparmor.d';
+    use constant DISABLE_DIR  => APPARMOR_DIR . '/disable';
+
+    sub post_distro_upgrade ($self) {
+        return unless -d APPARMOR_DIR;
+        return if -d DISABLE_DIR;
+
+        INFO( 'Recreating ' . DISABLE_DIR . ', which the distro upgrade removed' );
+        Cpanel::SafeDir::MK::safemkdir( DISABLE_DIR, 0755 ) or die 'Unable to create ' . DISABLE_DIR . ": $!\n";
+
+        return;
+    }
+
+    1;
+
+}    # --- END lib/Elevate/Components/AppArmor.pm
 
 {    # --- BEGIN lib/Elevate/Components/AutoSSL.pm
 
@@ -8297,8 +8333,12 @@ EOF
 
     use Elevate::Constants ();
     use Elevate::Fetch     ();
+    use Elevate::Notify    ();
+    use Elevate::OS        ();
     use Elevate::PkgMgr    ();
     use Elevate::StageFile ();
+
+    use Cpanel::Pkgr ();
 
     use Cwd        ();
     use File::Copy ();
@@ -8309,6 +8349,26 @@ EOF
     # use Elevate::Components::Base();
     our @ISA;
     BEGIN { push @ISA, qw(Elevate::Components::Base); }
+
+    sub check ($self) {
+
+        $self->_blocker_wp_toolkit_not_supported();
+
+        return;
+    }
+
+    sub _blocker_wp_toolkit_not_supported ($self) {
+        return if Elevate::OS::supports_wp_toolkit();
+        return unless Cpanel::Pkgr::is_installed('wp-toolkit-cpanel');
+
+        my $target = Elevate::OS::upgrade_to_pretty_name();
+        return $self->has_blocker(<<~"END");
+    WP Toolkit is installed, and WP Toolkit does not yet publish packages for $target.
+    ELevate would have to remove WP Toolkit and could not reinstall it.
+    Wait for WP Toolkit to support $target, or remove WP Toolkit before upgrading.
+    Disabling its apt list does not clear this blocker.
+    END
+    }
 
     sub pre_distro_upgrade ($self) {
 
@@ -8348,8 +8408,22 @@ EOF
         INFO("Restoring Wordpress Toolkit");
         my $installer_script = Elevate::Fetch::script( 'https://wp-toolkit.plesk.com/cPanel/installer.sh', 'wptk_installer' );
 
-        $self->ssystem( '/usr/bin/bash', $installer_script );
-        unlink $installer_script;
+        my $status = -1;
+        if ($installer_script) {
+            $status = $self->ssystem( '/usr/bin/bash', $installer_script );
+            unlink $installer_script;
+        }
+
+        return if $status == 0;
+
+        Elevate::Notify::add_final_notification(
+            <<~'EOS',
+        elevate-cpanel removed WP Toolkit before the upgrade and could not reinstall it:
+        its installer could not be fetched or failed (see the ELevate log).
+        Reinstall it with: bash <(curl -sSL https://wp-toolkit.plesk.com/cPanel/installer.sh)
+        EOS
+            1
+        );
 
         return;
     }
@@ -8427,6 +8501,7 @@ EOF
         'CloudLinux 8',
         'Ubuntu 20',
         'Ubuntu 22',
+        'Ubuntu 24',
     );
 
     our $OS;
@@ -8532,6 +8607,7 @@ EOF
             'supports_kernelcare',                  # This is used to determine if kernelcare is currently supported for this upgrade
             'supports_named_tiers',                 # This is used to determine if the OS is eligible to upgrade on any named tier (RELEASE, STABLE, etc)
             'supports_postgresql',                  # This is used to determine if postgresql is supported for this upgrade
+            'supports_wp_toolkit',                  # This is used to determine if WP Toolkit can be reinstalled on the OS we are upgrading to
             'update_alt_common_repos',              # This is used to determine if the TuxCare alt-common ELS repos need to be repointed at the upgraded distro
             'upgrade_to_pretty_name',               # Returns the pretty name of the OS we are upgrading to (i.e. 'Ubuntu 22')
             'vetted_apt_lists',                     # This is a list of known apt lists that we do not block on
@@ -9005,6 +9081,7 @@ EOF
     use constant supports_kernelcare              => 1;
     use constant supports_named_tiers             => 0;
     use constant supports_postgresql              => 1;
+    use constant supports_wp_toolkit              => 1;
     use constant update_alt_common_repos          => 1;
     use constant upgrade_to_pretty_name           => undef;
     use constant vetted_apt_lists                 => {};
@@ -9078,6 +9155,7 @@ EOF
     use constant supports_kernelcare              => 0;
     use constant supports_named_tiers             => 0;
     use constant supports_postgresql              => 0;
+    use constant supports_wp_toolkit              => 1;
     use constant update_alt_common_repos          => 0;
     use constant upgrade_to_pretty_name           => undef;
     use constant vetted_apt_lists                 => undef;
@@ -9235,6 +9313,76 @@ deb [signed-by=/etc/apt/keyrings/wp-toolkit-cpanel.gpg] https://wp-toolkit.plesk
     1;
 
 }    # --- END lib/Elevate/OS/Ubuntu22.pm
+
+{    # --- BEGIN lib/Elevate/OS/Ubuntu24.pm
+
+    package Elevate::OS::Ubuntu24;
+
+    use cPstrict;
+
+    # use Elevate::OS::Ubuntu();
+    our @ISA;
+    BEGIN { push @ISA, qw(Elevate::OS::Ubuntu); }
+
+    use constant vetted_apt_lists => {
+        'alt-common-els-rollout.list' => q{deb [arch=amd64] https://rollout.alt.tuxcare.com/alt-common/slot-1/deb/ubuntu/26.04 resolute main
+deb [arch=amd64] https://rollout.alt.tuxcare.com/alt-common/slot-2/deb/ubuntu/26.04 resolute main
+deb [arch=amd64] https://rollout.alt.tuxcare.com/alt-common/slot-3/deb/ubuntu/26.04 resolute main
+deb [arch=amd64] https://rollout.alt.tuxcare.com/alt-common/slot-4/deb/ubuntu/26.04 resolute main
+deb [arch=amd64] https://rollout.alt.tuxcare.com/alt-common/slot-5/deb/ubuntu/26.04 resolute main
+deb [arch=amd64] https://rollout.alt.tuxcare.com/alt-common/slot-6/deb/ubuntu/26.04 resolute main},
+
+        'alt-common-els.list' => q{deb [arch=amd64] https://repo.alt.tuxcare.com/alt-common/deb/ubuntu/26.04/stable resolute main},
+
+        'cpanel-plugins.list' => q{deb mirror://httpupdate.cpanel.net/cpanel-plugins-u26-mirrorlist ./},
+
+        'droplet-agent.list' => q{deb [signed-by=/usr/share/keyrings/droplet-agent-keyring.gpg] https://repos-droplet.digitalocean.com/apt/droplet-agent main main},
+
+        'EA4.list' => q{deb mirror://httpupdate.cpanel.net/ea4-u26-mirrorlist ./},
+
+        'imunify-rollout.list' => q{deb [arch=amd64] https://download.imunify360.com/ubuntu/26.04/slot-1/ resolute main
+deb [arch=amd64] https://download.imunify360.com/ubuntu/26.04/slot-2/ resolute main
+deb [arch=amd64] https://download.imunify360.com/ubuntu/26.04/slot-3/ resolute main
+deb [arch=amd64] https://download.imunify360.com/ubuntu/26.04/slot-4/ resolute main
+deb [arch=amd64] https://download.imunify360.com/ubuntu/26.04/slot-5/ resolute main
+deb [arch=amd64] https://download.imunify360.com/ubuntu/26.04/slot-6/ resolute main
+deb [arch=amd64] https://download.imunify360.com/ubuntu/26.04/slot-7/ resolute main
+deb [arch=amd64] https://download.imunify360.com/ubuntu/26.04/slot-8/ resolute main},
+
+        'imunify360.list' => q{deb [arch=amd64] https://repo.imunify360.cloudlinux.com/imunify360/ubuntu/26.04/ resolute main},
+
+        'mariadb.list' => q{deb [arch=amd64,arm64] https://archive.mariadb.org/mariadb-11.8/repo/ubuntu resolute main},
+
+        'mysql.list' => q{# Use command 'dpkg-reconfigure mysql-apt-config' as root for modifications.
+deb https://repo.mysql.com/apt/ubuntu/ resolute mysql-apt-config
+deb https://repo.mysql.com/apt/ubuntu/ resolute mysql-8.4
+deb https://repo.mysql.com/apt/ubuntu/ resolute mysql-tools
+deb-src https://repo.mysql.com/apt/ubuntu/ resolute mysql-8.4},
+
+        map { my $thing = $_; "jetapps-$_.list" => "deb [signed-by=/usr/share/keyrings/jetapps-archive-keyring.gpg arch=amd64] https://repo.jetlicense.com/ubuntu resolute/$_ main" } qw{base plugins alpha beta edge rc release stable},
+    };
+
+    use constant supported_cpanel_mysql_versions => qw{
+      8.4
+      11.8
+    };
+
+    use constant archive_dir                      => 'Ubuntu22-to-Ubuntu24';
+    use constant ea_alias                         => 'xUbuntu_26.04';
+    use constant expected_post_upgrade_major      => 26;
+    use constant is_experimental                  => 1;
+    use constant lts_supported                    => 140;
+    use constant minimum_supported_cpanel_version => 140;
+    use constant name                             => 'Ubuntu24';
+    use constant original_os_major                => 24;
+    use constant pretty_name                      => 'Ubuntu 24.04';
+    use constant should_archive_elevate_files     => 1;
+    use constant supports_wp_toolkit              => 0;
+    use constant upgrade_to_pretty_name           => 'Ubuntu 26.04';
+
+    1;
+
+}    # --- END lib/Elevate/OS/Ubuntu24.pm
 
 {    # --- BEGIN lib/Elevate/PkgMgr.pm
 
@@ -9584,8 +9732,18 @@ deb [signed-by=/etc/apt/keyrings/wp-toolkit-cpanel.gpg] https://wp-toolkit.plesk
     }
 
     sub makecache ($self) {
-        my $out    = $self->ssystem_capture_output( $apt_get, 'update' );
-        my @errors = grep { $_ !~ m/apt does not have a stable CLI interface/ && $_ !~ m|^W: .*: \QKey is stored in legacy trusted.gpg keyring (/etc/apt/trusted.gpg), see the DEPRECATION section in apt-key(8) for details.\E$| } @{ $out->{stderr} };
+        my $out = $self->ssystem_capture_output( $apt_get, 'update' );
+
+        my @ignored = (
+            qr/apt does not have a stable CLI interface/,
+            qr|^W: .*: \QKey is stored in legacy trusted.gpg keyring (/etc/apt/trusted.gpg), see the DEPRECATION section in apt-key(8) for details.\E$|,
+            qr/^W: .*: Signature by key [0-9A-F]+ uses weak algorithm \([a-z0-9]+\)$/,
+        );
+        my @errors = grep {
+            my $line = $_;
+            !grep { $line =~ $_ } @ignored
+        } @{ $out->{stderr} };
+
         my $stderr = join "\n", @errors;
         return $stderr;
     }
@@ -9604,7 +9762,7 @@ deb [signed-by=/etc/apt/keyrings/wp-toolkit-cpanel.gpg] https://wp-toolkit.plesk
     }
 
     my %repo2filepart = (
-        map { my $dollar_underscore = $_; "jetapps-$dollar_underscore" => "repo.jetlicense.com_ubuntu_dists_jammy_$dollar_underscore" } qw{base plugins alpha beta edge rc release stable},
+        map { my $dollar_underscore = $_; "jetapps-$dollar_underscore" => q{repo\.jetlicense\.com_ubuntu_dists_[a-z]+_} . $dollar_underscore } qw{base plugins alpha beta edge rc release stable},
     );
 
     sub get_installed_pkgs_in_repo ( $self, @repos ) {
@@ -12248,6 +12406,8 @@ Currently supported upgrade paths:
 
 =item * Ubuntu 22.04 => Ubuntu 24.04
 
+=item * Ubuntu 24.04 => Ubuntu 26.04
+
 =back
 
 =head1 SYNOPSIS
@@ -12446,6 +12606,7 @@ use Cpanel::Yum::Vars           ();
 use Elevate::Components::Base                   ();
 use Elevate::Components                         ();
 use Elevate::Components::AbsoluteSymlinks       ();
+use Elevate::Components::AppArmor               ();
 use Elevate::Components::AutoSSL                ();
 use Elevate::Components::BootKernel             ();
 use Elevate::Components::CCS                    ();
@@ -12510,6 +12671,7 @@ use Elevate::OS::RHEL        ();
 use Elevate::OS::Ubuntu      ();
 use Elevate::OS::Ubuntu20    ();
 use Elevate::OS::Ubuntu22    ();
+use Elevate::OS::Ubuntu24    ();
 
 # - fatpack package logic
 use Elevate::PkgMgr       ();
@@ -13388,6 +13550,7 @@ sub run_stage_4 ($self) {
     $self->run_component_once( 'Lists'     => 'post_distro_upgrade' );
     $self->run_component_once( 'WPToolkit' => 'post_distro_upgrade' );
     $self->run_component_once( 'RpmDB'     => 'post_distro_upgrade' );
+    $self->run_component_once( 'AppArmor'  => 'post_distro_upgrade' );
 
     $self->run_once(
         restore_cpanel_services => sub {

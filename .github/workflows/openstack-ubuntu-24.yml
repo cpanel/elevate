@@ -1,0 +1,597 @@
+name: "Test Run: Ubuntu-24"
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-openstack-ubuntu-24.04
+  cancel-in-progress: true
+
+env:
+  # secrets
+  TF_VAR_application_credential_id: ${{ secrets.OS_APPLICATION_CREDENTIAL_ID }}
+  TF_VAR_application_credential_secret: ${{ secrets.OS_APPLICATION_CREDENTIAL_SECRET }}
+  TF_VAR_ssh_private_key: ${{ secrets.SSH_PRIVATE_KEY }}
+  TF_VAR_ssh_public_key: ${{ secrets.SSH_PUBLIC_KEY }}
+
+  # vars
+  TF_VAR_os_auth_url: ${{ vars.OS_AUTH_URL }}
+  TF_VAR_os_auth_type: ${{ vars.OS_AUTH_TYPE }}
+  TF_VAR_os_identity_api_version: ${{ vars.OS_IDENTITY_API_VERSION }}
+  TF_VAR_os_interface: ${{ vars.OS_INTERFACE }}
+  TF_VAR_os_region_name: ${{ vars.OS_REGION_NAME }}
+
+  # github
+  TF_VAR_github_repository: ${{ github.repository }}
+  TF_VAR_github_run_id: ${{ github.run_id }}
+  tf_working_directory: "${{ github.workspace }}/.github/workflows/openstack"
+
+permissions:
+  contents: read
+  # Needed to pull the job container from ghcr.io. Naming any permission here
+  # drops every default one, so this cannot be omitted.
+  packages: read
+
+jobs:
+  terraform_openstack_create:
+    runs-on:
+      group: org/cpanel-arc-elevate
+    container:
+      image: ghcr.io/webpros-cpanel/misc-ci-containers:ci-elevate-cpanel
+    defaults:
+      run:
+        working-directory: "${{ github.workspace }}/.github/workflows/openstack"
+    outputs:
+      VM_IP: ${{ steps.get_vm_ip.outputs.VM_IP }}
+      REPODIR: ${{ steps.expose_repodir.outputs.REPODIR }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Packages Needed by GitHub Network Check
+        run: |
+          apk add --no-cache curl
+
+      - name: Terraform Init & Apply
+        run: |
+          for i in {1..36}; do curl -I https://objects.githubusercontent.com && break || echo "Attempt $i failed. Retrying in 5s..."; sleep 5; done
+          MAX_ATTEMPTS=5
+          SLEEP_SECONDS=5
+          for attempt in $(seq 1 $MAX_ATTEMPTS); do
+            echo "Attempt $attempt of $MAX_ATTEMPTS: terraform init"
+            if terraform init; then
+              echo "✅ terraform init succeeded on attempt $attempt"
+              break
+            else
+              echo "❌ terraform init failed on attempt $attempt"
+              if [ "$attempt" -lt "$MAX_ATTEMPTS" ]; then
+                echo "→ sleeping ${SLEEP_SECONDS}s before retry"
+                sleep $SLEEP_SECONDS
+              else
+                echo "🚨 terraform init failed after $MAX_ATTEMPTS attempts"
+                exit 1
+              fi
+            fi
+          done
+          terraform apply -var="image_name=11.139.9999.* on Ubuntu 24.04" -var="cpanel_release_version=139" -no-color -auto-approve
+          terraform output -json > ${{ github.run_id }}-tf.out.json
+          mv -v .terraform.lock.hcl terraform.lock.hcl
+      - name: Upload Terraform Artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.run_id }}-ubuntu24-terraform.tfstate
+          path: ${{ env.tf_working_directory }}/terraform*
+          retention-days: 1 # override 90-day default
+      - name: Get VM IP from Terraform Output
+        id: get_vm_ip
+        run: |
+          echo "VM_IP=$(jq -r '.address.value' ${{ github.run_id }}-tf.out.json)" >> "$GITHUB_OUTPUT"
+      - name: Expose REPODIR as a Variable
+        id: expose_repodir
+        run: |
+          REPODIR=$(echo ${{ github.repository }} | cut -d / -f2)
+          echo "REPODIR=$REPODIR" >> "$GITHUB_OUTPUT"
+
+  clone_elevate_repo:
+    runs-on:
+      group: org/cpanel-arc-elevate
+    needs: terraform_openstack_create
+    env:
+      VM_IP: ${{ needs.terraform_openstack_create.outputs.VM_IP }}
+      REPODIR: ${{ needs.terraform_openstack_create.outputs.REPODIR }}
+    outputs:
+      VM_IP: ${{ env.VM_IP }}
+      REPODIR: ${{ env.REPODIR }}
+    steps:
+      - name: Checkout Repo
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ env.VM_IP }}
+          username: "root"
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: "22"
+          script: |
+            cd /opt
+            BRANCH_NAME=${{ github.ref_name }}
+            if [ "${{ github.event_name }}" == "pull_request" ]; then
+              BRANCH_NAME=${{ github.head_ref }}
+            fi
+
+            echo "## [INFO]: Checking out branch $BRANCH_NAME"
+            echo "## [INFO]: Repository: ${{ github.repository }}"
+
+            ssh-keyscan github.com >> ~/.ssh/known_hosts
+            mkdir -p ~/.ssh
+            echo "${{ secrets.ELEVATE_CHECKOUT_KEY }}" > ~/.ssh/elevate_checkout_key
+            chmod 0600 ~/.ssh/elevate_checkout_key
+
+            cat <<EOL > ~/.ssh/config
+            Host github.com
+              HostName github.com
+              User root
+              IdentityFile ~/.ssh/elevate_checkout_key
+              IdentitiesOnly yes
+              HostKeyAlgorithms +ssh-rsa
+            EOL
+
+            echo "## [DEBUG]: git clone --depth=1 --branch $BRANCH_NAME git@github.com:${{ github.repository }}.git"
+            git clone --depth=1 --branch $BRANCH_NAME git@github.com:${{ github.repository }}.git
+
+            cd /opt/$(basename "${{ github.repository }}")
+            git status
+
+  setup_integration_checks:
+    runs-on:
+      group: org/cpanel-arc-elevate
+    needs: clone_elevate_repo
+    env:
+      VM_IP: ${{ needs.clone_elevate_repo.outputs.VM_IP }}
+      REPODIR: ${{ needs.clone_elevate_repo.outputs.REPODIR }}
+    outputs:
+      VM_IP: ${{ env.VM_IP }}
+      REPODIR: ${{ env.REPODIR }}
+    steps:
+      - name: Install Packages Needed by Scripts.
+        run: |
+          sudo apt-get update
+          sudo apt install -y netcat-openbsd
+
+      - name: Setup for Integration Checks Prior to Running Elevate
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ env.VM_IP }}
+          username: "root"
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: "22"
+          timeout: 45m
+          command_timeout: 45m
+          envs: REPODIR
+          script: |
+            chmod -v +x /opt/${{ env.REPODIR}}/t/integration/setup
+            /opt/${{ env.REPODIR }}/t/integration/setup
+
+      - name: Update License And Setup Server For ELevate
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ env.VM_IP }}
+          username: "root"
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: "22"
+          timeout: 30m
+          command_timeout: 30m
+          envs: REPODIR
+          script: |
+            cp -pv /opt/$REPODIR/elevate-cpanel /scripts/elevate-cpanel
+            cp -pv /opt/$REPODIR/.github/workflows/openstack/status_marker /scripts/status_marker
+            cp -pv /opt/$REPODIR/.github/workflows/openstack/reboot_watch /scripts/reboot_watch
+            chmod -v +x /scripts/elevate-cpanel
+            until /usr/local/cpanel/cpkeyclt; do echo "Retrying /usr/local/cpanel/cpkeyct until it passes..."; sleep 5; done
+            # WP Toolkit publishes no Ubuntu 26.04 packages yet, so ELevate blocks while it is installed.
+            DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get --yes purge wp-toolkit-cpanel
+            rm -fv /etc/apt/sources.list.d/wp-toolkit-cpanel.list
+            # The image links /etc/ftpd-rsa*.pem into /var/cpanel/ssl/ftp/ without creating it, so
+            # cpanel-proftpd's postinst cannot write its key there and leaves dpkg half-configured.
+            for link in /etc/ftpd-rsa.pem /etc/ftpd-rsa-key.pem; do
+              if [ -L "$link" ] && [ ! -e "$link" ]; then mkdir -pv "$(dirname "$(readlink "$link")")"; fi
+            done
+            DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt -o 'Acquire::ForceIPv4=true' --yes clean
+            DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt -o 'Acquire::ForceIPv4=true' --yes update
+            DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt -o 'Acquire::ForceIPv4=true' --yes upgrade
+            shutdown -r +0 "Restarting system after updates before we Elevate." &
+            exit 0
+
+  wait_for_preflight_reboot:
+    runs-on:
+      group: org/cpanel-arc-elevate
+    needs: setup_integration_checks
+    env:
+      VM_IP: ${{ needs.setup_integration_checks.outputs.VM_IP}}
+    outputs:
+      VM_IP: ${{ env.VM_IP }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Packages Needed by Scripts.
+        run: |
+          sudo apt-get update
+          sudo apt install -y netcat-openbsd
+
+      - name: Wait For VM to Come Back From Initial Reboot
+        working-directory: ".github/workflows/openstack/"
+        run: |
+          ./ssh_retry ${{ env.VM_IP }}
+
+  start_elevate:
+    runs-on:
+      group: org/cpanel-arc-elevate
+    needs: wait_for_preflight_reboot
+    env:
+      VM_IP: ${{ needs.wait_for_preflight_reboot.outputs.VM_IP}}
+    outputs:
+      VM_IP: ${{ env.VM_IP }}
+    steps:
+      - name: Monitor Elevate for Reboot from Stage 1 into Stage 2
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ env.VM_IP }}
+          username: "root"
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: "22"
+          timeout: 60m
+          command_timeout: 35m
+          debug: true
+          script: |
+            # ea-cpanel-tools has no Ubuntu 26.04 alias yet, so ea_current_to_profile rejects
+            # --target-os=xUbuntu_26.04 and ELevate blocks; add the alias only while it is missing.
+            /usr/local/cpanel/3rdparty/bin/perl -MJSON::PP -e '
+              my $file = shift;
+              my $data = do { local $/; open my $in, "<", $file or die "$file: $!\n"; decode_json(<$in>) };
+              my $aliases = $data->{obs_project_aliases} or die "$file has no obs_project_aliases\n";
+              my @missing = grep { !exists $aliases->{$_} } qw(Ubuntu_26.04 xUbuntu_26.04);
+              if ( !@missing ) { print "EA4 already has the Ubuntu 26.04 aliases\n"; exit 0 }
+              $aliases->{$_} = "xUbuntu_26.04" for @missing;
+              open my $out, ">", "$file.tmp" or die "$file.tmp: $!\n";
+              print {$out} JSON::PP->new->canonical->pretty->encode($data);
+              close $out or die "$file.tmp: $!\n";
+              rename "$file.tmp", $file or die "$file: $!\n";
+              print "Added EA4 aliases: @missing\n";
+            ' /etc/cpanel/ea4/ea4-metainfo.json || exit 1
+            /scripts/status_marker 1
+            nohup /scripts/elevate-cpanel --manual-reboots --non-interactive --skip-cpanel-version-check --start </dev/null >/dev/null 2>&1 &
+            exit 0
+
+  watch_for_stage_2_reboot:
+    runs-on:
+      group: org/cpanel-arc-elevate
+    needs: start_elevate
+    env:
+      VM_IP: ${{ needs.start_elevate.outputs.VM_IP}}
+    outputs:
+      VM_IP: ${{ env.VM_IP }}
+    steps:
+      - name: Monitor Elevate for Initial Reboot into Stage 2
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ env.VM_IP }}
+          username: "root"
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: "22"
+          timeout: 60m
+          command_timeout: 30m
+          debug: true
+          script: |
+            tail -n40 -F /var/log/elevate-cpanel.log &
+            sleep .5
+            REBOOT_STRING="Rebooting into stage 2 of 5" RETVAL=1 /scripts/reboot_watch
+            RC=$?
+            if [ "$RC" -ne 0 ]; then
+              echo "## [ERROR]: reboot_watch exited $RC -- not rebooting; failing step."
+              exit "$RC"
+            fi
+            shutdown -r +0 "Restarting system to continue ELevate." &
+            exit 0
+
+  wait_for_stage_2_reboot:
+    runs-on:
+      group: org/cpanel-arc-elevate
+    needs: watch_for_stage_2_reboot
+    env:
+      VM_IP: ${{ needs.watch_for_stage_2_reboot.outputs.VM_IP}}
+    outputs:
+      VM_IP: ${{ env.VM_IP }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Packages Needed by Scripts.
+        run: |
+          sudo apt-get update
+          sudo apt install -y netcat-openbsd
+
+      - name: Wait For VM to Come Back From Stage 2 Reboot
+        working-directory: ".github/workflows/openstack/"
+        run: |
+          ./ssh_retry ${{ env.VM_IP }}
+
+  watch_for_stage_3_reboot:
+    runs-on:
+      group: org/cpanel-arc-elevate
+    needs: wait_for_stage_2_reboot
+    env:
+      VM_IP: ${{ needs.wait_for_stage_2_reboot.outputs.VM_IP}}
+    outputs:
+      VM_IP: ${{ env.VM_IP }}
+    steps:
+      - name: Monitor Elevate for Stage 3 Reboot
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ env.VM_IP }}
+          username: "root"
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: "22"
+          timeout: 60m
+          command_timeout: 30m
+          debug: true
+          script: |
+            /scripts/status_marker 2
+            tail -n40 -F /var/log/elevate-cpanel.log &
+            sleep .5
+            REBOOT_STRING="Rebooting into stage 3 of 5" RETVAL=1 /scripts/reboot_watch
+            RC=$?
+            if [ "$RC" -ne 0 ]; then
+              echo "## [ERROR]: reboot_watch exited $RC -- not rebooting; failing step."
+              exit "$RC"
+            fi
+            shutdown -r +0 "Restarting system to continue ELevate." &
+            exit 0
+
+  wait_for_stage_3_reboot:
+    runs-on:
+      group: org/cpanel-arc-elevate
+    needs: watch_for_stage_3_reboot
+    env:
+      VM_IP: ${{ needs.watch_for_stage_3_reboot.outputs.VM_IP}}
+    outputs:
+      VM_IP: ${{ env.VM_IP }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Packages Needed by Scripts.
+        run: |
+          sudo apt-get update
+          sudo apt install -y netcat-openbsd
+
+      - name: Wait For VM to Come Back From Stage 3 Reboot
+        working-directory: ".github/workflows/openstack/"
+        run: |
+          ./ssh_retry ${{ env.VM_IP }}
+
+  watch_for_stage_4_reboot:
+    runs-on:
+      group: org/cpanel-arc-elevate
+    needs: wait_for_stage_3_reboot
+    env:
+      VM_IP: ${{ needs.wait_for_stage_3_reboot.outputs.VM_IP}}
+    outputs:
+      VM_IP: ${{ env.VM_IP }}
+    steps:
+      - name: Monitor Elevate for Stage 4 Reboot
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ env.VM_IP }}
+          username: "root"
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: "22"
+          timeout: 60m
+          command_timeout: 60m
+          script: |
+            /scripts/status_marker 3
+            tail -n40 -F /var/log/elevate-cpanel.log &
+            sleep .5
+            REBOOT_STRING="Rebooting into stage 4 of 5" RETVAL=1 /scripts/reboot_watch
+            RC=$?
+            if [ "$RC" -ne 0 ]; then
+              echo "## [ERROR]: reboot_watch exited $RC -- not rebooting; failing step."
+              exit "$RC"
+            fi
+            shutdown -r +0 "Restarting system to continue ELevate." &
+            exit 0
+
+  wait_for_stage_4_reboot:
+    runs-on:
+      group: org/cpanel-arc-elevate
+    needs: watch_for_stage_4_reboot
+    env:
+      VM_IP: ${{ needs.watch_for_stage_4_reboot.outputs.VM_IP}}
+    outputs:
+      VM_IP: ${{ env.VM_IP }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Packages Needed by Scripts.
+        run: |
+          sudo apt-get update
+          sudo apt install -y netcat-openbsd
+
+      - name: Wait For VM to Come Back From Stage 4 Reboot
+        working-directory: ".github/workflows/openstack/"
+        run: |
+          ./ssh_retry ${{ env.VM_IP  }}
+
+  watch_for_stage_5_reboot:
+    runs-on:
+      group: org/cpanel-arc-elevate
+    needs: wait_for_stage_4_reboot
+    env:
+      VM_IP: ${{ needs.wait_for_stage_4_reboot.outputs.VM_IP}}
+    outputs:
+      VM_IP: ${{ env.VM_IP }}
+    steps:
+      - name: Monitor Elevate for Stage 5 Reboot
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ env.VM_IP }}
+          username: "root"
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: "22"
+          timeout: 45m
+          command_timeout: 35m
+          script: |
+            /scripts/status_marker 4
+            tail -n40 -F /var/log/elevate-cpanel.log &
+            sleep .5
+            REBOOT_STRING="Rebooting into stage 5 of 5" RETVAL=1 /scripts/reboot_watch
+            RC=$?
+            if [ "$RC" -ne 0 ]; then
+              echo "## [ERROR]: reboot_watch exited $RC -- not rebooting; failing step."
+              exit "$RC"
+            fi
+            shutdown -r +0 "Restarting system to continue ELevate." &
+            exit 0
+
+  wait_for_stage_5_reboot:
+    runs-on:
+      group: org/cpanel-arc-elevate
+    needs: watch_for_stage_5_reboot
+    env:
+      VM_IP: ${{ needs.watch_for_stage_5_reboot.outputs.VM_IP}}
+    outputs:
+      VM_IP: ${{ env.VM_IP }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Packages Needed by Scripts.
+        run: |
+          sudo apt-get update
+          sudo apt install -y netcat-openbsd
+
+      - name: Wait For VM to Come Back From Stage 5 Reboot
+        working-directory: ".github/workflows/openstack/"
+        run: |
+          ./ssh_retry ${{ env.VM_IP  }}
+
+  watch_for_final_reboot:
+    runs-on:
+      group: org/cpanel-arc-elevate
+    needs: wait_for_stage_5_reboot
+    env:
+      VM_IP: ${{ needs.wait_for_stage_5_reboot.outputs.VM_IP}}
+    outputs:
+      VM_IP: ${{ env.VM_IP }}
+    steps:
+      - name: Monitor Elevate for Final Reboot
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ env.VM_IP }}
+          username: "root"
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: "22"
+          timeout: 45m
+          command_timeout: 35m
+          script: |
+            /scripts/status_marker 5
+            tail -n40 -F /var/log/elevate-cpanel.log &
+            sleep .5
+            REBOOT_STRING="Doing final reboot" RETVAL=1 /scripts/reboot_watch
+            RC=$?
+            if [ "$RC" -ne 0 ]; then
+              echo "## [ERROR]: reboot_watch exited $RC -- not rebooting; failing step."
+              exit "$RC"
+            fi
+            shutdown -r +0 "Restarting system to continue ELevate." &
+            exit 0
+
+  wait_for_final_reboot:
+    runs-on:
+      group: org/cpanel-arc-elevate
+    needs: watch_for_final_reboot
+    env:
+      VM_IP: ${{ needs.watch_for_final_reboot.outputs.VM_IP}}
+    outputs:
+      VM_IP: ${{ env.VM_IP }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Packages Needed by Scripts.
+        run: |
+          sudo apt-get update
+          sudo apt install -y netcat-openbsd
+
+      - name: Wait For VM to Come Back From Final Reboot
+        working-directory: ".github/workflows/openstack/"
+        run: |
+          ./ssh_retry ${{ env.VM_IP  }}
+
+  verify_upgraded_os:
+    runs-on:
+      group: org/cpanel-arc-elevate
+    needs: wait_for_final_reboot
+    env:
+      VM_IP: ${{ needs.wait_for_final_reboot.outputs.VM_IP}}
+    outputs:
+      VM_IP: ${{ env.VM_IP }}
+    steps:
+      - name: Verify End Result Integration Tests
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ env.VM_IP }}
+          username: "root"
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: "22"
+          timeout: 10m
+          command_timeout: 10m
+          script: |
+            REPODIR=$(echo ${{ github.repository }} | cut -d / -f2)
+            /usr/local/cpanel/3rdparty/bin/prove -lvm /opt/${REPODIR}/t/integration/ubuntu24-to-ubuntu26/
+            /usr/local/cpanel/3rdparty/bin/prove -lvm /opt/${REPODIR}/t/integration/
+
+  terraform_openstack_destroy:
+    runs-on:
+      group: org/cpanel-arc-elevate
+    container:
+      image: ghcr.io/webpros-cpanel/misc-ci-containers:ci-elevate-cpanel
+    needs: verify_upgraded_os
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download Terraform State
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ github.run_id }}-ubuntu24-terraform.tfstate
+          path: ${{ env.tf_working_directory }}
+      - name: Stage Files & Show Artifact Paths
+        run: |
+          pwd
+          find -type d
+          cd ".github/workflows/openstack"
+          mv -v terraform.lock.hcl .terraform.lock.hcl
+      - name: Initialize Terraform & Destroy
+        run: |
+          cd ".github/workflows/openstack"
+          rm -Rfv .terraform || true
+          for i in {1..36}; do curl -I https://objects.githubusercontent.com && break || echo "Attempt $i failed. Retrying in 5s..."; sleep 5; done
+          MAX_ATTEMPTS=5
+          SLEEP_SECONDS=5
+          for attempt in $(seq 1 $MAX_ATTEMPTS); do
+            echo "Attempt $attempt of $MAX_ATTEMPTS: terraform init"
+            if terraform init; then
+              echo "✅ terraform init succeeded on attempt $attempt"
+              break
+            else
+              echo "❌ terraform init failed on attempt $attempt"
+              if [ "$attempt" -lt "$MAX_ATTEMPTS" ]; then
+                echo "→ sleeping ${SLEEP_SECONDS}s before retry"
+                sleep $SLEEP_SECONDS
+              else
+                echo "🚨 terraform init failed after $MAX_ATTEMPTS attempts"
+                exit 1
+              fi
+            fi
+          done
+          terraform destroy -var="image_name=11.139.9999.* on Ubuntu 24.04" -var="cpanel_release_version=139" -no-color -auto-approve

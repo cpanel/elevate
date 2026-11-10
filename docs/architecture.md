@@ -20,6 +20,7 @@ restored after it, and a five-stage run that survives the reboots between stages
 | AlmaLinux 9 | AlmaLinux 10 |
 | Ubuntu 20.04 | Ubuntu 22.04 |
 | Ubuntu 22.04 | Ubuntu 24.04 |
+| Ubuntu 24.04 | Ubuntu 26.04 (experimental) |
 
 The sources are `SUPPORTED_DISTROS` in `lib/Elevate/OS.pm`; each `lib/Elevate/OS/<Distro>.pm`
 names its target and the minimum cPanel & WHM version it needs.

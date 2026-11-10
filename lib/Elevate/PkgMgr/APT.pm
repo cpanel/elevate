@@ -260,8 +260,20 @@ sub update_allow_erasing ( $self, @additional_args ) {
 }
 
 sub makecache ($self) {
-    my $out    = $self->ssystem_capture_output( $apt_get, 'update' );
-    my @errors = grep { $_ !~ m/apt does not have a stable CLI interface/ && $_ !~ m|^W: .*: \QKey is stored in legacy trusted.gpg keyring (/etc/apt/trusted.gpg), see the DEPRECATION section in apt-key(8) for details.\E$| } @{ $out->{stderr} };
+    my $out = $self->ssystem_capture_output( $apt_get, 'update' );
+
+    # These warnings leave the list usable, so they are not apt failures. Noble's apt
+    # warns about repositories still signed with a weak key (WP Toolkit's rsa1024 key).
+    my @ignored = (
+        qr/apt does not have a stable CLI interface/,
+        qr|^W: .*: \QKey is stored in legacy trusted.gpg keyring (/etc/apt/trusted.gpg), see the DEPRECATION section in apt-key(8) for details.\E$|,
+        qr/^W: .*: Signature by key [0-9A-F]+ uses weak algorithm \([a-z0-9]+\)$/,
+    );
+    my @errors = grep {
+        my $line = $_;
+        !grep { $line =~ $_ } @ignored
+    } @{ $out->{stderr} };
+
     my $stderr = join "\n", @errors;
     return $stderr;
 }
@@ -317,7 +329,7 @@ this right now (I'd rather fix Cpanel::RepoQuery).
 #
 # Also, excuse the tedious var naming. It's a syntax error to just use $_ here.
 my %repo2filepart = (
-    map { my $dollar_underscore = $_; "jetapps-$dollar_underscore" => "repo.jetlicense.com_ubuntu_dists_jammy_$dollar_underscore" } qw{base plugins alpha beta edge rc release stable},
+    map { my $dollar_underscore = $_; "jetapps-$dollar_underscore" => q{repo\.jetlicense\.com_ubuntu_dists_[a-z]+_} . $dollar_underscore } qw{base plugins alpha beta edge rc release stable},
 );
 
 sub get_installed_pkgs_in_repo ( $self, @repos ) {

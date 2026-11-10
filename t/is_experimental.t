@@ -31,6 +31,7 @@ my %os_designation = (
     CloudLinux8 => 0,
     Ubuntu20    => 0,
     Ubuntu22    => 0,
+    Ubuntu24    => 1,
 );
 
 foreach my $os ( Elevate::OS::SUPPORTED_DISTROS() ) {

@@ -18,6 +18,7 @@ This project will perform the following upgrades:
 * CloudLinux™ 7 to CloudLinux 8
 * Ubuntu® 20 to Ubuntu 22
 * Ubuntu 22 to Ubuntu 24
+* Ubuntu 24 to Ubuntu 26 (experimental)
 * AlmaLinux 8 to AlmaLinux 9
 * CloudLinux 8 to CloudLinux 9
 * AlmaLinux 9 to AlmaLinux 10

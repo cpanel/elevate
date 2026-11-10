@@ -117,10 +117,16 @@ my $distros = $cpev->get_blocker('Distros');
     Cpanel::OS::clear_cache_after_cloudlinux_update();
     unmock_os();
     $f = Test::MockFile->symlink( 'linux|ubuntu|24|04|3', '/var/cpanel/caches/Cpanel-OS' );
+    is( $distros->check(), 0, 'U24 is supported.' );
+
+    undef $f;
+    Cpanel::OS::clear_cache_after_cloudlinux_update();
+    unmock_os();
+    $f = Test::MockFile->symlink( 'linux|ubuntu|26|04|0', '/var/cpanel/caches/Cpanel-OS' );
     like(
         dies { $distros->check() },
         qr/This script is only designed to upgrade the following OSs/,
-        'U24 is not supported.'
+        'U26 is not supported.'
     );
 
     undef $f;
