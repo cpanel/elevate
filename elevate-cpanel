@@ -1916,7 +1916,6 @@ EOS
     }
 
     sub pre_distro_upgrade ($self) {
-        return unless Elevate::OS::needs_do_release_upgrade();
         return unless $self->is_securetmp_installed();
 
         Elevate::StageFile::remove_from_stage_file('restore_fstab');
@@ -1933,7 +1932,8 @@ EOS
         my $new_fstab = join "\n", @lines;
         $new_fstab .= "\n";
 
-        File::Copy::cp( FSTAB_PATH, FSTAB_PATH . '.' . FSTAB_BACKUP_SUFFIX );
+        File::Copy::cp( FSTAB_PATH, FSTAB_PATH . '.' . FSTAB_BACKUP_SUFFIX )
+          or die sprintf( "Failed to back up %s: %s\n", FSTAB_PATH, $! );
         File::Slurper::write_text( FSTAB_PATH, $new_fstab );
 
         $self->create_disable_securetmp_touchfile();
@@ -1949,7 +1949,6 @@ EOS
 
     sub post_distro_upgrade ($self) {
         return unless Elevate::StageFile::read_stage_file('restore_fstab');
-        return unless Elevate::OS::needs_do_release_upgrade();
         return unless -s FSTAB_PATH . '.' . FSTAB_BACKUP_SUFFIX;
 
         File::Copy::mv( FSTAB_PATH . '.' . FSTAB_BACKUP_SUFFIX, FSTAB_PATH );
