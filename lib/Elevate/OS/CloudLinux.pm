@@ -26,7 +26,7 @@ use constant should_check_cloudlinux_license => 1;
 
 sub vetted_yum_repo ($self) {
     my @vetted_cloudlinux_yum_repo = (
-        qr/^cloudlinux(?:-(?:base|updates|extras|compat|imunify360|elevate))?$/,
+        qr/^cloudlinux(?:-(?:base|updates(?:-testing)?|extras|compat|imunify360|elevate))?$/,
 
         # The primary repo on every commercial CloudLinux install: the stock
         # cloudlinux.repo that cloudlinux-release owns ships

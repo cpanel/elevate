@@ -463,7 +463,8 @@ sub _check_yum_repos ($self) {
         my $check_last_known_repo = sub {
             return unless length $current_repo_name;
 
-            my $is_vetted = grep { $current_repo_name =~ m/$_/ } @vetted_repos;
+            # Plain strings are exact repo IDs; only qr// entries may match loosely.
+            my $is_vetted = grep { ref $_ ? $current_repo_name =~ $_ : $current_repo_name eq $_ } @vetted_repos;
 
             if ( !$is_vetted ) {
                 $status{'UNVETTED'} = 1;
@@ -518,7 +519,8 @@ sub _check_yum_repos ($self) {
             if ( $line =~ qr{^\s*\[\s*(.+)\s*\]} ) {
                 $check_last_known_repo->();
 
-                $current_repo_name             = $1;
+                $current_repo_name = $1;
+                $current_repo_name =~ s{\s+\z}{};      # the (.+) capture keeps trailing padding, which eq no longer tolerates
                 $current_repo_enabled          = 1;    # assume enabled unless explicitely disabled
                 $current_repo_use_valid_syntax = 1;
 
