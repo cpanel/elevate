@@ -145,6 +145,8 @@ if ( Cpanel::OS::distro() eq 'cloudlinux' && Cpanel::OS::major() == 7 ) {
       alt-php84-mysql-meta
     };
 
+    push @dropped_pkgs, alt_php_pecl_dropped_pkgs('84');
+
     run_or_die( '/usr/bin/yum', '-y', 'remove', @dropped_pkgs );
 }
 
@@ -166,6 +168,8 @@ if ( Cpanel::OS::distro() eq 'cloudlinux' && Cpanel::OS::major() == 8 ) {
       alt-php82-pecl-brotli
       alt-php83-pecl-brotli
     };
+
+    push @dropped_pkgs, alt_php_pecl_dropped_pkgs('83');
 
     run_or_die( '/usr/bin/dnf', '-y', 'remove', @dropped_pkgs );
 }
@@ -199,6 +203,49 @@ print "Clearing the task queue\n";
 run_or_die(qw{/usr/local/cpanel/bin/servers_queue run});
 
 exit 0;
+
+# RE-1698: the default CloudLinux EA4 profile installs alt-php pecl modules
+# that the next CloudLinux release does not ship. ea_current_to_profile reports
+# them as dropped packages and EA4's _blocker_ea4_profile stops the elevation.
+#
+# quickhash, stomp and translit are installed for every alt-php version up to
+# the newest one on the source OS, so the caller passes that version: '84' on
+# CloudLinux 7 and '83' on CloudLinux 8. The remaining modules only exist for
+# the legacy PHP versions listed with them.
+#
+# These are RPM names, which is what yum and dnf need. The blocker can spell a
+# module differently: it lists alt-phpNN-pecl-uri-template, but the RPM is
+# alt-phpNN-pecl-uri_template, and removing the hyphenated name is a silent
+# no-op.
+sub alt_php_pecl_dropped_pkgs {
+    my ($newest_php) = @_;
+
+    my @php_versions = grep { $_ <= $newest_php } qw{52 53 54 55 56 70 71 72 73 74 80 81 82 83 84};
+
+    my %php_versions_by_module = (
+        'pecl-quickhash'    => \@php_versions,
+        'pecl-stomp'        => \@php_versions,
+        'pecl-translit'     => \@php_versions,
+        'pecl-mongo'        => [qw{52 53 54 55 56}],
+        'pecl-radius'       => [qw{52 53 54 55 56}],
+        'pecl-rsync'        => [qw{52 53 54 55 56}],
+        'pecl-spl-types'    => [qw{52 53 54 55 56}],
+        'pecl-stem'         => [qw{52 53 54 55 56}],
+        'pecl-xrange'       => [qw{52 53 54 55 56}],
+        'pecl-libevent'     => [qw{53 54 55 56}],
+        'pecl-ncurses'      => [qw{53 54 55 56}],
+        'pecl-uri_template' => [qw{53 54 55 56}],
+        'pecl-zendopcache'  => [qw{52 53 54}],
+        'pecl-leveldb'      => [qw{72}],
+    );
+
+    my @pkgs;
+    foreach my $module ( sort keys %php_versions_by_module ) {
+        push @pkgs, map { "alt-php$_-$module" } $php_versions_by_module{$module}->@*;
+    }
+
+    return @pkgs;
+}
 
 sub run_or_die {
     my ( $program, @args ) = @_;
