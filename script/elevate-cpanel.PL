@@ -306,6 +306,7 @@ use Elevate::Components::UpdateSystem           ();
 use Elevate::Components::WHM                    ();
 use Elevate::Components::WPToolkit              ();
 use Elevate::Components::Acronis                ();
+use Elevate::Components::Comet                  ();
 
 # - fatpack OS
 use Elevate::OS              ();
@@ -1437,6 +1438,7 @@ sub run_final_components_pre_distro_upgrade ($self) {
     $self->run_component_once( 'Softaculous'           => 'pre_distro_upgrade' );
     $self->run_component_once( 'Panopta'               => 'pre_distro_upgrade' );
     $self->run_component_once( 'Acronis'               => 'pre_distro_upgrade' );
+    $self->run_component_once( 'Comet'                 => 'pre_distro_upgrade' );
     $self->run_component_once( 'UpdateReleaseUpgrades' => 'pre_distro_upgrade' );
     $self->run_component_once( 'CryptoPolicies'        => 'pre_distro_upgrade' );
     $self->run_component_once( 'Systemd'               => 'pre_distro_upgrade' );
@@ -1466,6 +1468,7 @@ sub post_distro_upgrade_update_restore ($self) {
     $self->run_component_once( 'Softaculous'     => 'post_distro_upgrade' );
     $self->run_component_once( 'PackageRestore'  => 'post_distro_upgrade' );
     $self->run_component_once( 'Acronis'         => 'post_distro_upgrade' );
+    $self->run_component_once( 'Comet'           => 'post_distro_upgrade' );
 
     return;
 }

@@ -51,6 +51,7 @@ use constant YUM_COMPLETE_TRANSACTION_BIN => '/usr/sbin/yum-complete-transaction
 use constant FIX_RPM_SCRIPT               => '/usr/local/cpanel/scripts/find_and_fix_rpm_issues';
 
 use constant EXPECTED_EXTRA_PACKAGES => (
+    qr/^backup-tool$/,    # Comet Backup
     qr/^cpanel-/,
     qr/^easy-/,
     qr/^kernel/,

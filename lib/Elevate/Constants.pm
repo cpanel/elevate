@@ -64,6 +64,9 @@ use constant ACRONIS_OTHER_PACKAGES => qw{
   snapapi26_modules
 };
 
+use constant COMET_BACKUP_PACKAGE => 'backup-tool';
+use constant COMET_BACKUP_SERVICE => 'backup-tool.service';
+
 use constant POSTGRESQL_SYSTEM_DATADIR => '/var/lib/pgsql/data';
 
 use constant OVH_MONITORING_TOUCH_FILE  => '/var/cpanel/acknowledge_ovh_monitoring_for_elevate';

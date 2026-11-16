@@ -58,6 +58,9 @@ foreach my $distro ( sort keys %os_hash ) {
         ok scalar Elevate::OS::vetted_yum_repo(), 'vetted_yum_repo populated';
 
         ok( grep( { 'MariaDB103' } Elevate::OS::vetted_yum_repo() ), 'MariaDB103 is a valid repo' );
+
+        ok( ( grep { 'comet-backup'        =~ m/$_/ } Elevate::OS::vetted_yum_repo() ), 'comet-backup is a vetted repo' );
+        ok( !( grep { 'comet-backup-extra' =~ m/$_/ } Elevate::OS::vetted_yum_repo() ), 'a repo that merely starts with comet-backup is not vetted' );
     }
 }
 
@@ -594,6 +597,30 @@ EOS
         undef,
         'No packages installed without an associated repo',
     );
+
+    @stdout_lines = (
+        'Extra Packages',
+        'backup-tool.x86_64    1.0-1    installed',
+    );
+
+    is(
+        $yum->_blocker_packages_installed_without_associated_repo(),
+        undef,
+        'Comet Backup backup-tool is an expected extra package',
+    );
+
+    @stdout_lines = (
+        'Extra Packages',
+        'backup-toolkit.x86_64    1.0-1    installed',
+    );
+
+    like(
+        $yum->_blocker_packages_installed_without_associated_repo(),
+        { msg => qr/backup-toolkit/ },
+        'A package that merely starts with backup-tool still blocks',
+    );
+
+    message_seen( 'ERROR', qr/backup-toolkit/ );
 
     no_messages_seen();
 }

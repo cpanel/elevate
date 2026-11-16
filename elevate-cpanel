@@ -66,6 +66,7 @@ BEGIN {    # Suppress load of all of these at earliest point.
     $INC{'Elevate/Components/WHM.pm'}                    = 'script/elevate-cpanel.PL.static';
     $INC{'Elevate/Components/WPToolkit.pm'}              = 'script/elevate-cpanel.PL.static';
     $INC{'Elevate/Components/Acronis.pm'}                = 'script/elevate-cpanel.PL.static';
+    $INC{'Elevate/Components/Comet.pm'}                  = 'script/elevate-cpanel.PL.static';
     $INC{'Elevate/OS.pm'}                                = 'script/elevate-cpanel.PL.static';
     $INC{'Elevate/OS/AlmaLinux8.pm'}                     = 'script/elevate-cpanel.PL.static';
     $INC{'Elevate/OS/AlmaLinux9.pm'}                     = 'script/elevate-cpanel.PL.static';
@@ -150,6 +151,9 @@ BEGIN {    # Suppress load of all of these at earliest point.
       file_protector
       snapapi26_modules
     };
+
+    use constant COMET_BACKUP_PACKAGE => 'backup-tool';
+    use constant COMET_BACKUP_SERVICE => 'backup-tool.service';
 
     use constant POSTGRESQL_SYSTEM_DATADIR => '/var/lib/pgsql/data';
 
@@ -362,6 +366,7 @@ BEGIN {    # Suppress load of all of these at earliest point.
     use Elevate::Components::WHM                    ();
     use Elevate::Components::WPToolkit              ();
     use Elevate::Components::Acronis                ();
+    use Elevate::Components::Comet                  ();
 
     use Simple::Accessor qw(
       cpev
@@ -433,6 +438,7 @@ BEGIN {    # Suppress load of all of these at earliest point.
       cPanelPlugins
       cPanelPrep
       Acronis
+      Comet
     };
 
     push @CHECKS, @NOOP_CHECKS;
@@ -6794,6 +6800,7 @@ EOS
     use constant FIX_RPM_SCRIPT               => '/usr/local/cpanel/scripts/find_and_fix_rpm_issues';
 
     use constant EXPECTED_EXTRA_PACKAGES => (
+        qr/^backup-tool$/,    # Comet Backup
         qr/^cpanel-/,
         qr/^easy-/,
         qr/^kernel/,
@@ -8406,6 +8413,101 @@ EOF
 
 }    # --- END lib/Elevate/Components/Acronis.pm
 
+{    # --- BEGIN lib/Elevate/Components/Comet.pm
+
+    package Elevate::Components::Comet;
+
+    use cPstrict;
+
+    use Elevate::Constants ();
+    use Elevate::Notify    ();
+    use Elevate::StageFile ();
+
+    use Cpanel::LoadModule ();
+    use Cpanel::Pkgr       ();
+
+    # use Log::Log4perl qw(:easy);
+    INIT { Log::Log4perl->import(qw{:easy}); }
+
+    # use Elevate::Components::Base();
+    our @ISA;
+    BEGIN { push @ISA, qw(Elevate::Components::Base); }
+
+    use constant SYSTEMCTL => '/usr/bin/systemctl';
+
+    sub pre_distro_upgrade ($self) {
+
+        return unless Cpanel::Pkgr::is_installed(Elevate::Constants::COMET_BACKUP_PACKAGE);
+
+        my $unit = Elevate::Constants::COMET_BACKUP_SERVICE;
+
+        Elevate::StageFile::update_stage_file(
+            {
+                comet => {
+                    agent_installed => 1,
+                    agent_dir       => $self->_agent_dir,
+                    service_enabled => $self->_systemctl_ok( 'is-enabled', $unit ),
+                    service_active  => $self->_systemctl_ok( 'is-active',  $unit ),
+                }
+            }
+        );
+
+        return;
+    }
+
+    sub post_distro_upgrade ($self) {
+
+        my $comet_info = Elevate::StageFile::read_stage_file('comet');
+
+        return unless $comet_info->{agent_installed};
+
+        my $dir = $comet_info->{agent_dir};
+
+        if ( !Cpanel::Pkgr::is_installed(Elevate::Constants::COMET_BACKUP_PACKAGE) || !length $dir || !-d $dir ) {
+            WARN('The Comet Backup agent is missing after the OS upgrade. Reinstalling it with the cPanel Comet Backup plugin.');
+            return unless $self->_reinstall_agent;
+        }
+
+        my $unit = Elevate::Constants::COMET_BACKUP_SERVICE;
+
+        $self->ssystem( SYSTEMCTL, 'daemon-reload' );
+
+        foreach my $action ( $comet_info->{service_enabled} ? 'enable' : (), $comet_info->{service_active} ? 'start' : () ) {
+            next if !$self->ssystem( SYSTEMCTL, $action, $unit );
+            Elevate::Notify::add_final_notification( "Failed to $action $unit", 1 );
+        }
+
+        return;
+    }
+
+    sub _reinstall_agent ($self) {
+
+        my $ok = eval {
+            Cpanel::LoadModule::load_perl_module('Whostmgr::CometBackup::Setup');
+            Whostmgr::CometBackup::Setup::initialize();
+            1;
+        };
+
+        return 1 if $ok && Cpanel::Pkgr::is_installed(Elevate::Constants::COMET_BACKUP_PACKAGE);
+
+        ERROR( "Could not reinstall the Comet Backup agent: " . ( $@ || 'the package is still missing' ) . " Reinstall it from the Comet Backup page in WHM." );
+
+        return 0;
+    }
+
+    sub _agent_dir ($self) {
+        my ($bin) = grep { m{\A/opt/[^/]+/backup-tool} } Cpanel::Pkgr::list_files_from_installed_package( Elevate::Constants::COMET_BACKUP_PACKAGE() );
+        return $bin ? ( $bin =~ s{/[^/]+\z}{}r ) : '';
+    }
+
+    sub _systemctl_ok ( $self, @args ) {
+        return $self->ssystem_hide_and_capture_output( SYSTEMCTL, @args )->{status} == 0 ? 1 : 0;
+    }
+
+    1;
+
+}    # --- END lib/Elevate/Components/Comet.pm
+
 {    # --- BEGIN lib/Elevate/OS.pm
 
     package Elevate::OS;
@@ -8917,6 +9019,7 @@ EOF
 
         qr/^(?:C7\.[0-9]\.[0-9]{4}-)?(?:base|updates|extras|centosplus|fasttrack|cr|baseos|appstream|crb|powertools)(?:-(?:source|debuginfo))?$/,
 
+        qr/^comet-backup$/,                                  # Comet Backup agent repo
         qr/^centos-kernel(?:-experimental)?$/,
         'cp-dev-tools',
         'cpanel-addons-production-feed',
@@ -12497,6 +12600,7 @@ use Elevate::Components::UpdateSystem           ();
 use Elevate::Components::WHM                    ();
 use Elevate::Components::WPToolkit              ();
 use Elevate::Components::Acronis                ();
+use Elevate::Components::Comet                  ();
 
 # - fatpack OS
 use Elevate::OS              ();
@@ -13628,6 +13732,7 @@ sub run_final_components_pre_distro_upgrade ($self) {
     $self->run_component_once( 'Softaculous'           => 'pre_distro_upgrade' );
     $self->run_component_once( 'Panopta'               => 'pre_distro_upgrade' );
     $self->run_component_once( 'Acronis'               => 'pre_distro_upgrade' );
+    $self->run_component_once( 'Comet'                 => 'pre_distro_upgrade' );
     $self->run_component_once( 'UpdateReleaseUpgrades' => 'pre_distro_upgrade' );
     $self->run_component_once( 'CryptoPolicies'        => 'pre_distro_upgrade' );
     $self->run_component_once( 'Systemd'               => 'pre_distro_upgrade' );
@@ -13657,6 +13762,7 @@ sub post_distro_upgrade_update_restore ($self) {
     $self->run_component_once( 'Softaculous'     => 'post_distro_upgrade' );
     $self->run_component_once( 'PackageRestore'  => 'post_distro_upgrade' );
     $self->run_component_once( 'Acronis'         => 'post_distro_upgrade' );
+    $self->run_component_once( 'Comet'           => 'post_distro_upgrade' );
 
     return;
 }

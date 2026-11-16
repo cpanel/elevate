@@ -46,6 +46,7 @@ use constant vetted_yum_repo => (
     # their -source/-debuginfo siblings.  Exact match only: RE-1691.
     qr/^(?:C7\.[0-9]\.[0-9]{4}-)?(?:base|updates|extras|centosplus|fasttrack|cr|baseos|appstream|crb|powertools)(?:-(?:source|debuginfo))?$/,
 
+    qr/^comet-backup$/,    # Comet Backup agent repo
     qr/^centos-kernel(?:-experimental)?$/,
     'cp-dev-tools',
     'cpanel-addons-production-feed',
