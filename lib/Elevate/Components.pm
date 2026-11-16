@@ -22,6 +22,7 @@ use Elevate::Stages ();
 use Elevate::Components::Base ();
 
 use Elevate::Components::AbsoluteSymlinks       ();
+use Elevate::Components::AppArmor               ();
 use Elevate::Components::AutoSSL                ();
 use Elevate::Components::BootKernel             ();
 use Elevate::Components::CCS                    ();
@@ -107,6 +108,7 @@ our @CHECKS = qw{
   Repositories
   Lists
   JetBackup
+  WPToolkit
   KernelCare
   NICs
   NetworkManager
@@ -122,6 +124,7 @@ our @CHECKS = qw{
 # This is where to add new components that
 # have checks that are noops
 our @NOOP_CHECKS = qw{
+  AppArmor
   CCS
   DatabaseUpgrade
   ELS
@@ -144,7 +147,6 @@ our @NOOP_CHECKS = qw{
   Ufw
   UnconvertedModules
   UpdateReleaseUpgrades
-  WPToolkit
   cPanelPlugins
   cPanelPrep
   Acronis

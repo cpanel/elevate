@@ -44,6 +44,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | archive_dir | CloudLinux | 8     | "CloudLinux7-to-CloudLinux8" |
 | archive_dir | Ubuntu     | 20    | undef                        |
 | archive_dir | Ubuntu     | 22    | "Ubuntu20-to-Ubuntu22"       |
+| archive_dir | Ubuntu     | 24    | "Ubuntu22-to-Ubuntu24"       |
 +-------------+------------+-------+------------------------------+
 ```
 ---
@@ -63,6 +64,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | bootloader_config_method | CloudLinux | 8     | "grubby"                 |
 | bootloader_config_method | Ubuntu     | 20    | "grub-mkconfig"          |
 | bootloader_config_method | Ubuntu     | 22    | "grub-mkconfig"          |
+| bootloader_config_method | Ubuntu     | 24    | "grub-mkconfig"          |
 +--------------------------+------------+-------+--------------------------+
 ```
 ---
@@ -82,6 +84,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | default_upgrade_to | CloudLinux | 8     | "CloudLinux"       |
 | default_upgrade_to | Ubuntu     | 20    | "Ubuntu"           |
 | default_upgrade_to | Ubuntu     | 22    | "Ubuntu"           |
+| default_upgrade_to | Ubuntu     | 24    | "Ubuntu"           |
 +--------------------+------------+-------+--------------------+
 ```
 ---
@@ -161,6 +164,7 @@ yath -v t/Elevate-OS_detect_changes.t
 |                         |            |       |                             |
 | disable_mysql_yum_repos | Ubuntu     | 20    | undef                       |
 | disable_mysql_yum_repos | Ubuntu     | 22    | undef                       |
+| disable_mysql_yum_repos | Ubuntu     | 24    | undef                       |
 +-------------------------+------------+-------+-----------------------------+
 ```
 ---
@@ -180,6 +184,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | ea_alias | CloudLinux | 8     | "CloudLinux_9"  |
 | ea_alias | Ubuntu     | 20    | "Ubuntu_22.04"  |
 | ea_alias | Ubuntu     | 22    | "xUbuntu_24.04" |
+| ea_alias | Ubuntu     | 24    | "xUbuntu_26.04" |
 +----------+------------+-------+-----------------+
 ```
 ---
@@ -199,6 +204,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | el_package_regex | CloudLinux | 8     | "el8"            |
 | el_package_regex | Ubuntu     | 20    | undef            |
 | el_package_regex | Ubuntu     | 22    | undef            |
+| el_package_regex | Ubuntu     | 24    | undef            |
 +------------------+------------+-------+------------------+
 ```
 ---
@@ -218,6 +224,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | elevate_rpm_url | CloudLinux | 8     | "https://repo.cloudlinux.com/elevate/elevate-release-latest-el8.noarch.rpm" |
 | elevate_rpm_url | Ubuntu     | 20    | undef                                                                       |
 | elevate_rpm_url | Ubuntu     | 22    | undef                                                                       |
+| elevate_rpm_url | Ubuntu     | 24    | undef                                                                       |
 +-----------------+------------+-------+-----------------------------------------------------------------------------+
 ```
 ---
@@ -237,6 +244,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | expected_post_upgrade_major | CloudLinux | 8     | 9                           |
 | expected_post_upgrade_major | Ubuntu     | 20    | 22                          |
 | expected_post_upgrade_major | Ubuntu     | 22    | 24                          |
+| expected_post_upgrade_major | Ubuntu     | 24    | 26                          |
 +-----------------------------+------------+-------+-----------------------------+
 ```
 ---
@@ -256,6 +264,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | has_crypto_policies | CloudLinux | 8     | 1                   |
 | has_crypto_policies | Ubuntu     | 20    | 0                   |
 | has_crypto_policies | Ubuntu     | 22    | 0                   |
+| has_crypto_policies | Ubuntu     | 24    | 0                   |
 +---------------------+------------+-------+---------------------+
 ```
 ---
@@ -275,6 +284,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | has_imunify_ea_alias | CloudLinux | 8     | 0                    |
 | has_imunify_ea_alias | Ubuntu     | 20    | 0                    |
 | has_imunify_ea_alias | Ubuntu     | 22    | 0                    |
+| has_imunify_ea_alias | Ubuntu     | 24    | 0                    |
 +----------------------+------------+-------+----------------------+
 ```
 ---
@@ -294,6 +304,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | imunify_ea_alias | CloudLinux | 8     | undef            |
 | imunify_ea_alias | Ubuntu     | 20    | undef            |
 | imunify_ea_alias | Ubuntu     | 22    | undef            |
+| imunify_ea_alias | Ubuntu     | 24    | undef            |
 +------------------+------------+-------+------------------+
 ```
 ---
@@ -313,6 +324,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | is_apt_based | CloudLinux | 8     | 0            |
 | is_apt_based | Ubuntu     | 20    | 1            |
 | is_apt_based | Ubuntu     | 22    | 1            |
+| is_apt_based | Ubuntu     | 24    | 1            |
 +--------------+------------+-------+--------------+
 ```
 ---
@@ -332,6 +344,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | is_experimental | CloudLinux | 8     | 0               |
 | is_experimental | Ubuntu     | 20    | 0               |
 | is_experimental | Ubuntu     | 22    | 0               |
+| is_experimental | Ubuntu     | 24    | 1               |
 +-----------------+------------+-------+-----------------+
 ```
 ---
@@ -351,6 +364,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | is_supported | CloudLinux | 8     | 1            |
 | is_supported | Ubuntu     | 20    | 1            |
 | is_supported | Ubuntu     | 22    | 1            |
+| is_supported | Ubuntu     | 24    | 1            |
 +--------------+------------+-------+--------------+
 ```
 ---
@@ -370,6 +384,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | jetbackup_repo_rpm_url | CloudLinux | 8     | "https://repo.jetlicense.com/centOS/jetapps-repo-4096-latest.rpm" |
 | jetbackup_repo_rpm_url | Ubuntu     | 20    | undef                                                             |
 | jetbackup_repo_rpm_url | Ubuntu     | 22    | undef                                                             |
+| jetbackup_repo_rpm_url | Ubuntu     | 24    | undef                                                             |
 +------------------------+------------+-------+-------------------------------------------------------------------+
 ```
 ---
@@ -389,6 +404,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | leapp_can_handle_imunify | CloudLinux | 8     | 1                        |
 | leapp_can_handle_imunify | Ubuntu     | 20    | 1                        |
 | leapp_can_handle_imunify | Ubuntu     | 22    | 1                        |
+| leapp_can_handle_imunify | Ubuntu     | 24    | 1                        |
 +--------------------------+------------+-------+--------------------------+
 ```
 ---
@@ -408,6 +424,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | leapp_can_handle_kernelcare | CloudLinux | 8     | 1                           |
 | leapp_can_handle_kernelcare | Ubuntu     | 20    | undef                       |
 | leapp_can_handle_kernelcare | Ubuntu     | 22    | undef                       |
+| leapp_can_handle_kernelcare | Ubuntu     | 24    | undef                       |
 +-----------------------------+------------+-------+-----------------------------+
 ```
 ---
@@ -427,6 +444,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | leapp_data_pkg | CloudLinux | 8     | "leapp-data-cloudlinux" |
 | leapp_data_pkg | Ubuntu     | 20    | undef                   |
 | leapp_data_pkg | Ubuntu     | 22    | undef                   |
+| leapp_data_pkg | Ubuntu     | 24    | undef                   |
 +----------------+------------+-------+-------------------------+
 ```
 ---
@@ -446,6 +464,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | leapp_flag | CloudLinux | 8     | "--nowarn" |
 | leapp_flag | Ubuntu     | 20    | undef      |
 | leapp_flag | Ubuntu     | 22    | undef      |
+| leapp_flag | Ubuntu     | 24    | undef      |
 +------------+------------+-------+------------+
 ```
 ---
@@ -465,6 +484,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | leapp_repo_beta | CloudLinux | 8     | "cloudlinux-elevate-updates-testing" |
 | leapp_repo_beta | Ubuntu     | 20    | undef                                |
 | leapp_repo_beta | Ubuntu     | 22    | undef                                |
+| leapp_repo_beta | Ubuntu     | 24    | undef                                |
 +-----------------+------------+-------+--------------------------------------+
 ```
 ---
@@ -484,6 +504,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | leapp_repo_prod | CloudLinux | 8     | "cloudlinux-elevate" |
 | leapp_repo_prod | Ubuntu     | 20    | undef                |
 | leapp_repo_prod | Ubuntu     | 22    | undef                |
+| leapp_repo_prod | Ubuntu     | 24    | undef                |
 +-----------------+------------+-------+----------------------+
 ```
 ---
@@ -503,6 +524,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | lts_supported | CloudLinux | 8     | undef         |
 | lts_supported | Ubuntu     | 20    | 118           |
 | lts_supported | Ubuntu     | 22    | 134           |
+| lts_supported | Ubuntu     | 24    | 140           |
 +---------------+------------+-------+---------------+
 ```
 ---
@@ -522,6 +544,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | minimum_supported_cpanel_version | CloudLinux | 8     | undef                            |
 | minimum_supported_cpanel_version | Ubuntu     | 20    | undef                            |
 | minimum_supported_cpanel_version | Ubuntu     | 22    | 132                              |
+| minimum_supported_cpanel_version | Ubuntu     | 24    | 140                              |
 +----------------------------------+------------+-------+----------------------------------+
 ```
 ---
@@ -541,6 +564,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | name | CloudLinux | 8     | "CloudLinux8" |
 | name | Ubuntu     | 20    | "Ubuntu20"    |
 | name | Ubuntu     | 22    | "Ubuntu22"    |
+| name | Ubuntu     | 24    | "Ubuntu24"    |
 +------+------------+-------+---------------+
 ```
 ---
@@ -560,6 +584,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | needs_crb | CloudLinux | 8     | 1         |
 | needs_crb | Ubuntu     | 20    | 0         |
 | needs_crb | Ubuntu     | 22    | 0         |
+| needs_crb | Ubuntu     | 24    | 0         |
 +-----------+------------+-------+-----------+
 ```
 ---
@@ -579,6 +604,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | needs_do_release_upgrade | CloudLinux | 8     | 0                        |
 | needs_do_release_upgrade | Ubuntu     | 20    | 1                        |
 | needs_do_release_upgrade | Ubuntu     | 22    | 1                        |
+| needs_do_release_upgrade | Ubuntu     | 24    | 1                        |
 +--------------------------+------------+-------+--------------------------+
 ```
 ---
@@ -598,6 +624,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | needs_epel | CloudLinux | 8     | 1          |
 | needs_epel | Ubuntu     | 20    | 0          |
 | needs_epel | Ubuntu     | 22    | 0          |
+| needs_epel | Ubuntu     | 24    | 0          |
 +------------+------------+-------+------------+
 ```
 ---
@@ -617,6 +644,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | needs_grub_enable_blscfg | CloudLinux | 8     | 1                        |
 | needs_grub_enable_blscfg | Ubuntu     | 20    | 0                        |
 | needs_grub_enable_blscfg | Ubuntu     | 22    | 0                        |
+| needs_grub_enable_blscfg | Ubuntu     | 24    | 0                        |
 +--------------------------+------------+-------+--------------------------+
 ```
 ---
@@ -636,6 +664,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | needs_leapp | CloudLinux | 8     | 1           |
 | needs_leapp | Ubuntu     | 20    | 0           |
 | needs_leapp | Ubuntu     | 22    | 0           |
+| needs_leapp | Ubuntu     | 24    | 0           |
 +-------------+------------+-------+-------------+
 ```
 ---
@@ -655,6 +684,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | needs_leftover_kmod_lve_removal | CloudLinux | 8     | 1                               |
 | needs_leftover_kmod_lve_removal | Ubuntu     | 20    | 0                               |
 | needs_leftover_kmod_lve_removal | Ubuntu     | 22    | 0                               |
+| needs_leftover_kmod_lve_removal | Ubuntu     | 24    | 0                               |
 +---------------------------------+------------+-------+---------------------------------+
 ```
 ---
@@ -674,6 +704,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | needs_network_manager | CloudLinux | 8     | 1                     |
 | needs_network_manager | Ubuntu     | 20    | 0                     |
 | needs_network_manager | Ubuntu     | 22    | 0                     |
+| needs_network_manager | Ubuntu     | 24    | 0                     |
 +-----------------------+------------+-------+-----------------------+
 ```
 ---
@@ -693,6 +724,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | needs_powertools | CloudLinux | 8     | 0                |
 | needs_powertools | Ubuntu     | 20    | 0                |
 | needs_powertools | Ubuntu     | 22    | 0                |
+| needs_powertools | Ubuntu     | 24    | 0                |
 +------------------+------------+-------+------------------+
 ```
 ---
@@ -712,6 +744,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | needs_sha1_enabled | CloudLinux | 8     | 1                  |
 | needs_sha1_enabled | Ubuntu     | 20    | 0                  |
 | needs_sha1_enabled | Ubuntu     | 22    | 0                  |
+| needs_sha1_enabled | Ubuntu     | 24    | 0                  |
 +--------------------+------------+-------+--------------------+
 ```
 ---
@@ -731,6 +764,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | needs_type_in_ifcfg | CloudLinux | 8     | 1                   |
 | needs_type_in_ifcfg | Ubuntu     | 20    | 0                   |
 | needs_type_in_ifcfg | Ubuntu     | 22    | 0                   |
+| needs_type_in_ifcfg | Ubuntu     | 24    | 0                   |
 +---------------------+------------+-------+---------------------+
 ```
 ---
@@ -750,6 +784,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | needs_vdo | CloudLinux | 8     | 1         |
 | needs_vdo | Ubuntu     | 20    | 0         |
 | needs_vdo | Ubuntu     | 22    | 0         |
+| needs_vdo | Ubuntu     | 24    | 0         |
 +-----------+------------+-------+-----------+
 ```
 ---
@@ -769,6 +804,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | network_scripts_are_supported | CloudLinux | 8     | 1                             |
 | network_scripts_are_supported | Ubuntu     | 20    | 0                             |
 | network_scripts_are_supported | Ubuntu     | 22    | 0                             |
+| network_scripts_are_supported | Ubuntu     | 24    | 0                             |
 +-------------------------------+------------+-------+-------------------------------+
 ```
 ---
@@ -788,6 +824,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | original_os_major | CloudLinux | 8     | 8                 |
 | original_os_major | Ubuntu     | 20    | 20                |
 | original_os_major | Ubuntu     | 22    | 22                |
+| original_os_major | Ubuntu     | 24    | 24                |
 +-------------------+------------+-------+-------------------+
 ```
 ---
@@ -807,6 +844,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | os_provides_sha1_module | CloudLinux | 8     | 1                       |
 | os_provides_sha1_module | Ubuntu     | 20    | 0                       |
 | os_provides_sha1_module | Ubuntu     | 22    | 0                       |
+| os_provides_sha1_module | Ubuntu     | 24    | 0                       |
 +-------------------------+------------+-------+-------------------------+
 ```
 ---
@@ -826,6 +864,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | package_manager | CloudLinux | 8     | "YUM"           |
 | package_manager | Ubuntu     | 20    | "APT"           |
 | package_manager | Ubuntu     | 22    | "APT"           |
+| package_manager | Ubuntu     | 24    | "APT"           |
 +-----------------+------------+-------+-----------------+
 ```
 ---
@@ -845,6 +884,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | pkgmgr_lib_path | CloudLinux | 8     | "/var/lib/dnf"  |
 | pkgmgr_lib_path | Ubuntu     | 20    | undef           |
 | pkgmgr_lib_path | Ubuntu     | 22    | undef           |
+| pkgmgr_lib_path | Ubuntu     | 24    | undef           |
 +-----------------+------------+-------+-----------------+
 ```
 ---
@@ -864,6 +904,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | pretty_name | CloudLinux | 8     | "CloudLinux 8" |
 | pretty_name | Ubuntu     | 20    | "Ubuntu 20.04" |
 | pretty_name | Ubuntu     | 22    | "Ubuntu 22.04" |
+| pretty_name | Ubuntu     | 24    | "Ubuntu 24.04" |
 +-------------+------------+-------+----------------+
 ```
 ---
@@ -883,6 +924,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | provides_mysql_governor | CloudLinux | 8     | 1                       |
 | provides_mysql_governor | Ubuntu     | 20    | 0                       |
 | provides_mysql_governor | Ubuntu     | 22    | 0                       |
+| provides_mysql_governor | Ubuntu     | 24    | 0                       |
 +-------------------------+------------+-------+-------------------------+
 ```
 ---
@@ -902,6 +944,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | remove_els | CloudLinux | 8     | 0          |
 | remove_els | Ubuntu     | 20    | 0          |
 | remove_els | Ubuntu     | 22    | 0          |
+| remove_els | Ubuntu     | 24    | 0          |
 +------------+------------+-------+------------+
 ```
 ---
@@ -921,6 +964,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | set_update_tier_to_release | CloudLinux | 8     | 0                          |
 | set_update_tier_to_release | Ubuntu     | 20    | 0                          |
 | set_update_tier_to_release | Ubuntu     | 22    | 0                          |
+| set_update_tier_to_release | Ubuntu     | 24    | 0                          |
 +----------------------------+------------+-------+----------------------------+
 ```
 ---
@@ -940,6 +984,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | should_archive_elevate_files | CloudLinux | 8     | 1                            |
 | should_archive_elevate_files | Ubuntu     | 20    | 0                            |
 | should_archive_elevate_files | Ubuntu     | 22    | 1                            |
+| should_archive_elevate_files | Ubuntu     | 24    | 1                            |
 +------------------------------+------------+-------+------------------------------+
 ```
 ---
@@ -959,6 +1004,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | should_check_cloudlinux_license | CloudLinux | 8     | 1                               |
 | should_check_cloudlinux_license | Ubuntu     | 20    | 0                               |
 | should_check_cloudlinux_license | Ubuntu     | 22    | 0                               |
+| should_check_cloudlinux_license | Ubuntu     | 24    | 0                               |
 +---------------------------------+------------+-------+---------------------------------+
 ```
 ---
@@ -978,6 +1024,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | skip_minor_version_check | CloudLinux | 8     | 1                        |
 | skip_minor_version_check | Ubuntu     | 20    | 1                        |
 | skip_minor_version_check | Ubuntu     | 22    | 1                        |
+| skip_minor_version_check | Ubuntu     | 24    | 1                        |
 +--------------------------+------------+-------+--------------------------+
 ```
 ---
@@ -997,6 +1044,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | supported_cpanel_mysql_versions | CloudLinux | 8     | [10.11, 10.5, 10.6, 11.4, 11.8, "8.0", 8.4]  |
 | supported_cpanel_mysql_versions | Ubuntu     | 20    | [10.11, 10.6, "8.0"]                         |
 | supported_cpanel_mysql_versions | Ubuntu     | 22    | [10.11, 11.4, 11.8, "8.0", 8.4]              |
+| supported_cpanel_mysql_versions | Ubuntu     | 24    | [11.8, 8.4]                                  |
 +---------------------------------+------------+-------+----------------------------------------------+
 ```
 ---
@@ -1016,6 +1064,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | supported_cpanel_nameserver_types | CloudLinux | 8     | ["bind", "disabled", "powerdns"]  |
 | supported_cpanel_nameserver_types | Ubuntu     | 20    | ["disabled", "powerdns"]          |
 | supported_cpanel_nameserver_types | Ubuntu     | 22    | ["disabled", "powerdns"]          |
+| supported_cpanel_nameserver_types | Ubuntu     | 24    | ["disabled", "powerdns"]          |
 +-----------------------------------+------------+-------+-----------------------------------+
 ```
 ---
@@ -1035,6 +1084,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | supports_cpaddons | CloudLinux | 8     | 1                 |
 | supports_cpaddons | Ubuntu     | 20    | 0                 |
 | supports_cpaddons | Ubuntu     | 22    | 0                 |
+| supports_cpaddons | Ubuntu     | 24    | 0                 |
 +-------------------+------------+-------+-------------------+
 ```
 ---
@@ -1054,6 +1104,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | supports_jetbackup | CloudLinux | 8     | 1                  |
 | supports_jetbackup | Ubuntu     | 20    | 1                  |
 | supports_jetbackup | Ubuntu     | 22    | 1                  |
+| supports_jetbackup | Ubuntu     | 24    | 1                  |
 +--------------------+------------+-------+--------------------+
 ```
 ---
@@ -1073,6 +1124,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | supports_kernelcare | CloudLinux | 8     | 1                   |
 | supports_kernelcare | Ubuntu     | 20    | 0                   |
 | supports_kernelcare | Ubuntu     | 22    | 0                   |
+| supports_kernelcare | Ubuntu     | 24    | 0                   |
 +---------------------+------------+-------+---------------------+
 ```
 ---
@@ -1092,6 +1144,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | supports_named_tiers | CloudLinux | 8     | 1                    |
 | supports_named_tiers | Ubuntu     | 20    | 0                    |
 | supports_named_tiers | Ubuntu     | 22    | 0                    |
+| supports_named_tiers | Ubuntu     | 24    | 0                    |
 +----------------------+------------+-------+----------------------+
 ```
 ---
@@ -1111,6 +1164,27 @@ yath -v t/Elevate-OS_detect_changes.t
 | supports_postgresql | CloudLinux | 8     | 1                   |
 | supports_postgresql | Ubuntu     | 20    | 0                   |
 | supports_postgresql | Ubuntu     | 22    | 0                   |
+| supports_postgresql | Ubuntu     | 24    | 0                   |
++---------------------+------------+-------+---------------------+
+```
+---
+
+
+## supports_wp_toolkit
+
+---
+```
++---------------------+------------+-------+---------------------+
+| key                 | distro     | major | supports_wp_toolkit |
++---------------------+------------+-------+---------------------+
+| supports_wp_toolkit | AlmaLinux  | 8     | 1                   |
+| supports_wp_toolkit | AlmaLinux  | 9     | 1                   |
+| supports_wp_toolkit | CentOS     | 7     | 1                   |
+| supports_wp_toolkit | CloudLinux | 7     | 1                   |
+| supports_wp_toolkit | CloudLinux | 8     | 1                   |
+| supports_wp_toolkit | Ubuntu     | 20    | 1                   |
+| supports_wp_toolkit | Ubuntu     | 22    | 1                   |
+| supports_wp_toolkit | Ubuntu     | 24    | 0                   |
 +---------------------+------------+-------+---------------------+
 ```
 ---
@@ -1130,6 +1204,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | update_alt_common_repos | CloudLinux | 8     | 1                       |
 | update_alt_common_repos | Ubuntu     | 20    | 0                       |
 | update_alt_common_repos | Ubuntu     | 22    | 0                       |
+| update_alt_common_repos | Ubuntu     | 24    | 0                       |
 +-------------------------+------------+-------+-------------------------+
 ```
 ---
@@ -1149,6 +1224,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | upgrade_to_pretty_name | CloudLinux | 8     | "CloudLinux 9"         |
 | upgrade_to_pretty_name | Ubuntu     | 20    | "Ubuntu 22.04"         |
 | upgrade_to_pretty_name | Ubuntu     | 22    | "Ubuntu 24.04"         |
+| upgrade_to_pretty_name | Ubuntu     | 24    | "Ubuntu 26.04"         |
 +------------------------+------------+-------+------------------------+
 ```
 ---
@@ -1219,6 +1295,31 @@ yath -v t/Elevate-OS_detect_changes.t
 |                  |            |       |   "wp-toolkit-cpanel.list"      => "# WP Toolkit\ndeb [signed-by=/etc/apt/keyrings/wp-toolkit-cpanel.gpg] https://wp-toolkit.plesk.com/cPanel/Ubuntu-24.04-x86_64/latest/wp-toolkit/ ./\n\n# WP Toolkit Thirdparties\ndeb [signed-by=/etc/apt/keyrings/wp-to |
 |                  |            |       | olkit-cpanel.gpg] https://wp-toolkit.plesk.com/cPanel/Ubuntu-24.04-x86_64/latest/thirdparty/ ./",\n                                                                                                                                                          |
 |                  |            |       | }                                                                                                                                                                                                                                                            |
+|                  |            |       |                                                                                                                                                                                                                                                              |
+| vetted_apt_lists | Ubuntu     | 24    | {\n                                                                                                                                                                                                                                                          |
+|                  |            |       |   "alt-common-els-rollout.list" => "deb [arch=amd64] https://rollout.alt.tuxcare.com/alt-common/slot-1/deb/ubuntu/26.04 resolute main\ndeb [arch=amd64] https://rollout.alt.tuxcare.com/alt-common/slot-2/deb/ubuntu/26.04 resolute main\ndeb [arch=amd64] h |
+|                  |            |       | ttps://rollout.alt.tuxcare.com/alt-common/slot-3/deb/ubuntu/26.04 resolute main\ndeb [arch=amd64] https://rollout.alt.tuxcare.com/alt-common/slot-4/deb/ubuntu/26.04 resolute main\ndeb [arch=amd64] https://rollout.alt.tuxcare.com/alt-common/slot-5/deb/u |
+|                  |            |       | buntu/26.04 resolute main\ndeb [arch=amd64] https://rollout.alt.tuxcare.com/alt-common/slot-6/deb/ubuntu/26.04 resolute main",\n                                                                                                                             |
+|                  |            |       |   "alt-common-els.list"         => "deb [arch=amd64] https://repo.alt.tuxcare.com/alt-common/deb/ubuntu/26.04/stable resolute main",\n                                                                                                                       |
+|                  |            |       |   "cpanel-plugins.list"         => "deb mirror://httpupdate.cpanel.net/cpanel-plugins-u26-mirrorlist ./",\n                                                                                                                                                  |
+|                  |            |       |   "droplet-agent.list"          => "deb [signed-by=/usr/share/keyrings/droplet-agent-keyring.gpg] https://repos-droplet.digitalocean.com/apt/droplet-agent main main",\n                                                                                     |
+|                  |            |       |   "EA4.list"                    => "deb mirror://httpupdate.cpanel.net/ea4-u26-mirrorlist ./",\n                                                                                                                                                             |
+|                  |            |       |   "imunify-rollout.list"        => "deb [arch=amd64] https://download.imunify360.com/ubuntu/26.04/slot-1/ resolute main\ndeb [arch=amd64] https://download.imunify360.com/ubuntu/26.04/slot-2/ resolute main\ndeb [arch=amd64] https://download.imunify360.c |
+|                  |            |       | om/ubuntu/26.04/slot-3/ resolute main\ndeb [arch=amd64] https://download.imunify360.com/ubuntu/26.04/slot-4/ resolute main\ndeb [arch=amd64] https://download.imunify360.com/ubuntu/26.04/slot-5/ resolute main\ndeb [arch=amd64] https://download.imunify36 |
+|                  |            |       | 0.com/ubuntu/26.04/slot-6/ resolute main\ndeb [arch=amd64] https://download.imunify360.com/ubuntu/26.04/slot-7/ resolute main\ndeb [arch=amd64] https://download.imunify360.com/ubuntu/26.04/slot-8/ resolute main",\n                                       |
+|                  |            |       |   "imunify360.list"             => "deb [arch=amd64] https://repo.imunify360.cloudlinux.com/imunify360/ubuntu/26.04/ resolute main",\n                                                                                                                       |
+|                  |            |       |   "jetapps-alpha.list"          => "deb [signed-by=/usr/share/keyrings/jetapps-archive-keyring.gpg arch=amd64] https://repo.jetlicense.com/ubuntu resolute/alpha main",\n                                                                                    |
+|                  |            |       |   "jetapps-base.list"           => "deb [signed-by=/usr/share/keyrings/jetapps-archive-keyring.gpg arch=amd64] https://repo.jetlicense.com/ubuntu resolute/base main",\n                                                                                     |
+|                  |            |       |   "jetapps-beta.list"           => "deb [signed-by=/usr/share/keyrings/jetapps-archive-keyring.gpg arch=amd64] https://repo.jetlicense.com/ubuntu resolute/beta main",\n                                                                                     |
+|                  |            |       |   "jetapps-edge.list"           => "deb [signed-by=/usr/share/keyrings/jetapps-archive-keyring.gpg arch=amd64] https://repo.jetlicense.com/ubuntu resolute/edge main",\n                                                                                     |
+|                  |            |       |   "jetapps-plugins.list"        => "deb [signed-by=/usr/share/keyrings/jetapps-archive-keyring.gpg arch=amd64] https://repo.jetlicense.com/ubuntu resolute/plugins main",\n                                                                                  |
+|                  |            |       |   "jetapps-rc.list"             => "deb [signed-by=/usr/share/keyrings/jetapps-archive-keyring.gpg arch=amd64] https://repo.jetlicense.com/ubuntu resolute/rc main",\n                                                                                       |
+|                  |            |       |   "jetapps-release.list"        => "deb [signed-by=/usr/share/keyrings/jetapps-archive-keyring.gpg arch=amd64] https://repo.jetlicense.com/ubuntu resolute/release main",\n                                                                                  |
+|                  |            |       |   "jetapps-stable.list"         => "deb [signed-by=/usr/share/keyrings/jetapps-archive-keyring.gpg arch=amd64] https://repo.jetlicense.com/ubuntu resolute/stable main",\n                                                                                   |
+|                  |            |       |   "mariadb.list"                => "deb [arch=amd64,arm64] https://archive.mariadb.org/mariadb-11.8/repo/ubuntu resolute main",\n                                                                                                                            |
+|                  |            |       |   "mysql.list"                  => "# Use command 'dpkg-reconfigure mysql-apt-config' as root for modifications.\ndeb https://repo.mysql.com/apt/ubuntu/ resolute mysql-apt-config\ndeb https://repo.mysql.com/apt/ubuntu/ resolute mysql-8.4\ndeb https://r |
+|                  |            |       | epo.mysql.com/apt/ubuntu/ resolute mysql-tools\n#deb https://repo.mysql.com/apt/ubuntu/ resolute mysql-tools-preview\ndeb-src https://repo.mysql.com/apt/ubuntu/ resolute mysql-8.4",\n                                                                      |
+|                  |            |       | }                                                                                                                                                                                                                                                            |
 +------------------+------------+-------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 ```
 ---
@@ -1282,6 +1383,7 @@ yath -v t/Elevate-OS_detect_changes.t
 |                           |            |       |                                                                              |
 | vetted_mysql_yum_repo_ids | Ubuntu     | 20    | undef                                                                        |
 | vetted_mysql_yum_repo_ids | Ubuntu     | 22    | undef                                                                        |
+| vetted_mysql_yum_repo_ids | Ubuntu     | 24    | undef                                                                        |
 +---------------------------+------------+-------+------------------------------------------------------------------------------+
 ```
 ---
@@ -1575,6 +1677,7 @@ yath -v t/Elevate-OS_detect_changes.t
 |                 |            |       |                                                                                                                                                       |
 | vetted_yum_repo | Ubuntu     | 20    | undef                                                                                                                                                 |
 | vetted_yum_repo | Ubuntu     | 22    | undef                                                                                                                                                 |
+| vetted_yum_repo | Ubuntu     | 24    | undef                                                                                                                                                 |
 +-----------------+------------+-------+-------------------------------------------------------------------------------------------------------------------------------------------------------+
 ```
 ---
@@ -1594,6 +1697,7 @@ yath -v t/Elevate-OS_detect_changes.t
 | yum_conf_needs_plugins | CloudLinux | 8     | 0                      |
 | yum_conf_needs_plugins | Ubuntu     | 20    | 0                      |
 | yum_conf_needs_plugins | Ubuntu     | 22    | 0                      |
+| yum_conf_needs_plugins | Ubuntu     | 24    | 0                      |
 +------------------------+------------+-------+------------------------+
 ```
 ---

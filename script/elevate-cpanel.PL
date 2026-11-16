@@ -57,6 +57,8 @@ Currently supported upgrade paths:
 
 =item * Ubuntu 22.04 => Ubuntu 24.04
 
+=item * Ubuntu 24.04 => Ubuntu 26.04
+
 =back
 
 =head1 SYNOPSIS
@@ -255,6 +257,7 @@ use Cpanel::Yum::Vars           ();
 use Elevate::Components::Base                   ();
 use Elevate::Components                         ();
 use Elevate::Components::AbsoluteSymlinks       ();
+use Elevate::Components::AppArmor               ();
 use Elevate::Components::AutoSSL                ();
 use Elevate::Components::BootKernel             ();
 use Elevate::Components::CCS                    ();
@@ -320,6 +323,7 @@ use Elevate::OS::RHEL        ();
 use Elevate::OS::Ubuntu      ();
 use Elevate::OS::Ubuntu20    ();
 use Elevate::OS::Ubuntu22    ();
+use Elevate::OS::Ubuntu24    ();
 
 # - fatpack package logic
 use Elevate::PkgMgr       ();
@@ -1198,6 +1202,7 @@ sub run_stage_4 ($self) {
     $self->run_component_once( 'Lists'     => 'post_distro_upgrade' );
     $self->run_component_once( 'WPToolkit' => 'post_distro_upgrade' );
     $self->run_component_once( 'RpmDB'     => 'post_distro_upgrade' );
+    $self->run_component_once( 'AppArmor'  => 'post_distro_upgrade' );
 
     $self->run_once(
         restore_cpanel_services => sub {

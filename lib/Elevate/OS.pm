@@ -26,6 +26,7 @@ use constant SUPPORTED_DISTROS => (
     'CloudLinux 8',
     'Ubuntu 20',
     'Ubuntu 22',
+    'Ubuntu 24',
 );
 
 our $OS;
@@ -139,6 +140,7 @@ BEGIN {
         'supports_kernelcare',                  # This is used to determine if kernelcare is currently supported for this upgrade
         'supports_named_tiers',                 # This is used to determine if the OS is eligible to upgrade on any named tier (RELEASE, STABLE, etc)
         'supports_postgresql',                  # This is used to determine if postgresql is supported for this upgrade
+        'supports_wp_toolkit',                  # This is used to determine if WP Toolkit can be reinstalled on the OS we are upgrading to
         'update_alt_common_repos',              # This is used to determine if the TuxCare alt-common ELS repos need to be repointed at the upgraded distro
         'upgrade_to_pretty_name',               # Returns the pretty name of the OS we are upgrading to (i.e. 'Ubuntu 22')
         'vetted_apt_lists',                     # This is a list of known apt lists that we do not block on

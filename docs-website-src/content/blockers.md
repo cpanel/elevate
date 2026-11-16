@@ -16,10 +16,11 @@ This document lists the blockers for successfully upgrading your system.
 To successfully run the ELevate script, you must meet the following conditions:  
 
 * You are logged in to the server as the `root` user.
-* Your system runs CentOS 7, CloudLinux 7, Ubuntu 20, Ubuntu 22, AlmaLinux OS 8, CloudLinux 8, or AlmaLinux OS 9.
+* Your system runs CentOS 7, CloudLinux 7, Ubuntu 20, Ubuntu 22, Ubuntu 24, AlmaLinux OS 8, CloudLinux 8, or AlmaLinux OS 9.
   * Systems that run CentOS 7 or CloudLinux 7 **must** run cPanel & WHM version 110.
   * Systems that run Ubuntu 20 **must** run cPanel & WHM version 118.
   * Systems that run Ubuntu 22 **must** run cPanel & WHM version 134.
+  * Systems that run Ubuntu 24 **must** run cPanel & WHM version 140.
   * Systems that run AlmaLinux OS 8, CloudLinux 8, or AlmaLinux OS 9 **must** run on a named tier (LTS, STABLE, RELEASE, CURRENT, or EDGE) of cPanel & WHM
 * Your system **must** run the most recent [minor version](https://docs.cpanel.net/knowledge-base/cpanel-product/product-versions-and-the-release-process/#version-numbers) of its cPanel version for your operating system.
 * cPanel **must** have a valid license.
@@ -89,6 +90,7 @@ We only support the following PHP versions:
 * CloudLinux 8: PHP 5.1 and later
 * Ubuntu 22: PHP 8.1 and later
 * Ubuntu 24: PHP 8.1 and later
+* Ubuntu 26: PHP 8.2 and later
 * AlmaLinux OS 9: PHP 8.0 and later
 * CloudLinux 9: PHP 5.6 or later
 * AlmaLinux 10: PHP 8.1 and later
@@ -122,6 +124,10 @@ If you start the ELevate process with the `--start` option, ELevate will perform
 
 If you run JetBackup, it **must** be version 5 or later. Earlier versions are **not** supported.
 
+### WP Toolkit
+
+ELevate removes WP Toolkit before the OS upgrade and reinstalls it afterwards. When WP Toolkit does not publish packages for the target OS, ELevate cannot reinstall it, so a server with the `wp-toolkit-cpanel` package installed is blocked. This applies to Ubuntu 24 → Ubuntu 26 until WP Toolkit supports Ubuntu 26. Disabling the WP Toolkit apt list does not clear this blocker; remove WP Toolkit or wait for Ubuntu 26 support.
+
 ### Multiple network interface cards using kernel names
 
 If your machine has multiple network interface cards (NICs) using kernel names (`ethX`), the process will offer to automatically update the name from `ethX` to `cpethX` during the upgrade process.
@@ -133,6 +139,8 @@ For more information about why this name change is necessary, read Freedesktop.o
 A MySQL upgrade **can not** be in progress.
 
 If the version of MySQL/MariaDB installed on the system is not supported on the target distribution, you **must** upgrade to a supported version. If cPanel manages your MySQL installation, the process will offer to upgrade MySQL automatically to MariaDB during elevation.
+
+Ubuntu 26 supports only MariaDB 11.8 and MySQL 8.4, so an Ubuntu 24 server running any other version must upgrade first.
 
 **NOTE:** If an upgrade is necessary **and** the system is set up to use a remote server, a local server will be temporarily configured and enabled for the duration of the ELevate process. The remote instance will be reenabled once the upgrade completes.
 
@@ -159,6 +167,8 @@ The following issues with apt lists can cause ELevate to block your upgrade:
  * Apt is in an unstable state and running `apt-get clean` fails.
  * Apt has packages that are held back from upgrades as reported by `apt-mark showhold`. This can prevent `do-release-upgrade` from upgrading your system.
  * Any unsupported list files are in the `/etc/apt/sources.list.d` directory.
+
+On Ubuntu 24, the WP Toolkit list (`wp-toolkit-cpanel.list`) is unsupported until WP Toolkit publishes packages for Ubuntu 26. See [WP Toolkit](#wp-toolkit) below: disabling the list does not clear the WP Toolkit blocker.
 
 ### YUM repositories
 

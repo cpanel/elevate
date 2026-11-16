@@ -135,6 +135,7 @@ use constant supports_jetbackup               => 1;
 use constant supports_kernelcare              => 1;
 use constant supports_named_tiers             => 0;
 use constant supports_postgresql              => 1;
+use constant supports_wp_toolkit              => 1;
 use constant update_alt_common_repos          => 1;
 use constant upgrade_to_pretty_name           => undef;
 use constant vetted_apt_lists                 => {};
