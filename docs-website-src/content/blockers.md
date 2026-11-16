@@ -138,9 +138,12 @@ If the version of MySQL/MariaDB installed on the system is not supported on the 
 
 ### cPanel securetmp
 
-**NOTE:** Ubuntu-based systems only
+If ELevate detects that cPanel securetmp is installed, it will disable cPanel securetmp before attempting to perform the distro upgrade.  ELevate backs up `/etc/fstab` to `/etc/fstab.elevate_backup`, removes the `/usr/tmpDSK` entry, and creates the `/var/cpanel/disabled/securetmp` touch file.  Once the distro has successfully been updated, ELevate will restore `/etc/fstab` from the backup and re-enable cPanel securetmp.
 
-If ELevate detects that cPanel securetmp is installed, it will disable cPanel securetmp before attempting to perform the distro upgrade.  The reason for this is that the `do-release-upgrade` script that is used to upgrade the distro can potentially use a larger amount of disk space than what cPanel allocates to `/tmp` when enabling securetmp.  Once the distro has successfully been updated, ELevate will re-enable cPanel securetmp.
+The reason for this depends on the distro:
+
+- On RHEL-based systems, the Leapp upgrade initramfs cannot mount the `/usr/tmpDSK` entry, which prevents the server from booting into the upgrade stage.
+- On Ubuntu-based systems, the `do-release-upgrade` script that is used to upgrade the distro can potentially use a larger amount of disk space than what cPanel allocates to `/tmp` when enabling securetmp.
 
 ### OVH proactive intervention monitoring
 

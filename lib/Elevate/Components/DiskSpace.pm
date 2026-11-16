@@ -12,7 +12,7 @@ Verify server has enough disk space to perform elevation
 
 =head2 pre_distro_upgrade
 
-Disable securetmp if it is installed on ubuntu only
+Disable securetmp if it is installed, so the distro upgrade can boot and run
 
 =head2 check_tmp
 
@@ -139,7 +139,6 @@ sub is_securetmp_installed ($self) {
 }
 
 sub pre_distro_upgrade ($self) {
-    return unless Elevate::OS::needs_do_release_upgrade();
     return unless $self->is_securetmp_installed();
 
     Elevate::StageFile::remove_from_stage_file('restore_fstab');
@@ -158,7 +157,8 @@ sub pre_distro_upgrade ($self) {
     my $new_fstab = join "\n", @lines;
     $new_fstab .= "\n";
 
-    File::Copy::cp( FSTAB_PATH, FSTAB_PATH . '.' . FSTAB_BACKUP_SUFFIX );
+    File::Copy::cp( FSTAB_PATH, FSTAB_PATH . '.' . FSTAB_BACKUP_SUFFIX )
+      or die sprintf( "Failed to back up %s: %s\n", FSTAB_PATH, $! );
     File::Slurper::write_text( FSTAB_PATH, $new_fstab );
 
     $self->create_disable_securetmp_touchfile();
@@ -174,7 +174,6 @@ sub create_disable_securetmp_touchfile ($self) {
 
 sub post_distro_upgrade ($self) {
     return unless Elevate::StageFile::read_stage_file('restore_fstab');
-    return unless Elevate::OS::needs_do_release_upgrade();
     return unless -s FSTAB_PATH . '.' . FSTAB_BACKUP_SUFFIX;
 
     File::Copy::mv( FSTAB_PATH . '.' . FSTAB_BACKUP_SUFFIX, FSTAB_PATH );

@@ -261,15 +261,8 @@ EOS
         },
     );
 
-    foreach my $distro ( keys %os_hash ) {
-        foreach my $version ( @{ $os_hash{$distro} } ) {
-            set_os_to( $distro, $version );
-
-            ok( lives { $ds->pre_distro_upgrade() }, 'Returns early on systems that do not use do-release-upgrade' );
-        }
-    }
-
-    set_os_to( 'ubuntu', 20 );
+    # securetmp must be disabled on every distro, not only do-release-upgrade ones (RE-1673)
+    set_os_to( 'alma', 8 );
 
     my $mock_diskspace = Test::MockModule->new('Elevate::Components::DiskSpace');
     $mock_diskspace->redefine(
@@ -319,6 +312,16 @@ EOS
         },
         'The expected data was staged',
     );
+
+    # A failed backup must not leave /etc/fstab rewritten without a restore copy
+    $mock_file_copy->redefine( cp => sub { return 0 } );
+    $content = undef;
+    like(
+        dies { $ds->pre_distro_upgrade() },
+        qr{Failed to back up /etc/fstab},
+        'Dies when the /etc/fstab backup fails',
+    );
+    is( $content, undef, '/etc/fstab is not rewritten when the backup fails' );
 }
 
 {
@@ -339,15 +342,8 @@ EOS
 
     my $mock_fstab_backup_file = Test::MockFile->file( '/etc/fstab.elevate_backup', 'contents go here' );
 
-    foreach my $distro ( keys %os_hash ) {
-        foreach my $version ( @{ $os_hash{$distro} } ) {
-            set_os_to( $distro, $version );
-
-            ok( lives { $ds->post_distro_upgrade() }, 'Returns early on systems that do not use do-release-upgrade' );
-        }
-    }
-
-    set_os_to( 'ubuntu', 20 );
+    # securetmp must be disabled on every distro, not only do-release-upgrade ones (RE-1673)
+    set_os_to( 'alma', 8 );
 
     $mock_stagefile->redefine(
         read_stage_file => 0,
