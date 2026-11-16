@@ -29,7 +29,7 @@ Carefully consider and discuss with your team & peers if any additional testing 
   * CloudLinux OS would be more likely to involve scenarios using a licensed OS-specific feature like MySQL Governor or a plug-in like Imunify360.
   * Other OSs, e.g., AlmaLinux, might be more likely to involve scenarios using free plug-ins like ConfigServer Firewall (CSF) and/or ImunifyAV.
   * Compatibility with various other cPane&WHM plug-ins may also benefit from consideration when evaluating applicable scenarios to test.
-    * e.g., Acronis, CCS, InfluxDB, JetBackup, ImunifyAV+, Installatron, KernelCare, LiteSpeed, NixStats, Panopta, R1Soft, Softaculous, WP Toolkit
+    * e.g., Acronis, CCS, Comet Backup, InfluxDB, JetBackup, ImunifyAV+, Installatron, KernelCare, LiteSpeed, NixStats, Panopta, R1Soft, Softaculous, WP Toolkit
 
 ### Test Failures
 

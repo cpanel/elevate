@@ -1303,6 +1303,7 @@ yath -v t/Elevate-OS_detect_changes.t
 |                 |            |       |     'fix',\n                                                                                                                                          |
 |                 |            |       |     qr/(?^u:^alt-common(?:-rollout-[0-9]+(?:-bypass)?)?$)/,\n                                                                                         |
 |                 |            |       |     qr/(?^u:^centos-kernel(?:-experimental)?$)/,\n                                                                                                    |
+|                 |            |       |     qr/(?^u:^comet-backup$)/,\n                                                                                                                       |
 |                 |            |       |     qr/(?^u:^elasticsearch(?:7\.x)?$)/,\n                                                                                                             |
 |                 |            |       |     qr/(?^u:^elevate(?:-source)?$)/,\n                                                                                                                |
 |                 |            |       |     qr/(?^u:^epel(?:-testing)?$)/,\n                                                                                                                  |
@@ -1346,13 +1347,13 @@ yath -v t/Elevate-OS_detect_changes.t
 |                 |            |       |     "r1soft",\n                                                                                                                                       |
 |                 |            |       |   ];\n                                                                                                                                                |
 |                 |            |       |   $a->[4] = $a->[3];\n                                                                                                                                |
-|                 |            |       |   $a->[14] = $a->[13];\n                                                                                                                              |
-|                 |            |       |   $a->[16] = $a->[15];\n                                                                                                                              |
-|                 |            |       |   $a->[18] = $a->[17];\n                                                                                                                              |
-|                 |            |       |   $a->[20] = $a->[19];\n                                                                                                                              |
-|                 |            |       |   $a->[22] = $a->[21];\n                                                                                                                              |
-|                 |            |       |   $a->[24] = $a->[23];\n                                                                                                                              |
-|                 |            |       |   $a->[26] = $a->[25];\n                                                                                                                              |
+|                 |            |       |   $a->[15] = $a->[14];\n                                                                                                                              |
+|                 |            |       |   $a->[17] = $a->[16];\n                                                                                                                              |
+|                 |            |       |   $a->[19] = $a->[18];\n                                                                                                                              |
+|                 |            |       |   $a->[21] = $a->[20];\n                                                                                                                              |
+|                 |            |       |   $a->[23] = $a->[22];\n                                                                                                                              |
+|                 |            |       |   $a->[25] = $a->[24];\n                                                                                                                              |
+|                 |            |       |   $a->[27] = $a->[26];\n                                                                                                                              |
 |                 |            |       |   $a;\n                                                                                                                                               |
 |                 |            |       | }                                                                                                                                                     |
 |                 |            |       |                                                                                                                                                       |
@@ -1365,6 +1366,7 @@ yath -v t/Elevate-OS_detect_changes.t
 |                 |            |       |     'fix',\n                                                                                                                                          |
 |                 |            |       |     qr/(?^u:^alt-common(?:-rollout-[0-9]+(?:-bypass)?)?$)/,\n                                                                                         |
 |                 |            |       |     qr/(?^u:^centos-kernel(?:-experimental)?$)/,\n                                                                                                    |
+|                 |            |       |     qr/(?^u:^comet-backup$)/,\n                                                                                                                       |
 |                 |            |       |     qr/(?^u:^elasticsearch(?:7\.x)?$)/,\n                                                                                                             |
 |                 |            |       |     qr/(?^u:^elevate(?:-source)?$)/,\n                                                                                                                |
 |                 |            |       |     qr/(?^u:^epel(?:-testing)?$)/,\n                                                                                                                  |
@@ -1406,13 +1408,13 @@ yath -v t/Elevate-OS_detect_changes.t
 |                 |            |       |     "r1soft",\n                                                                                                                                       |
 |                 |            |       |   ];\n                                                                                                                                                |
 |                 |            |       |   $a->[4] = $a->[3];\n                                                                                                                                |
-|                 |            |       |   $a->[14] = $a->[13];\n                                                                                                                              |
-|                 |            |       |   $a->[16] = $a->[15];\n                                                                                                                              |
-|                 |            |       |   $a->[18] = $a->[17];\n                                                                                                                              |
-|                 |            |       |   $a->[20] = $a->[19];\n                                                                                                                              |
-|                 |            |       |   $a->[22] = $a->[21];\n                                                                                                                              |
-|                 |            |       |   $a->[24] = $a->[23];\n                                                                                                                              |
-|                 |            |       |   $a->[26] = $a->[25];\n                                                                                                                              |
+|                 |            |       |   $a->[15] = $a->[14];\n                                                                                                                              |
+|                 |            |       |   $a->[17] = $a->[16];\n                                                                                                                              |
+|                 |            |       |   $a->[19] = $a->[18];\n                                                                                                                              |
+|                 |            |       |   $a->[21] = $a->[20];\n                                                                                                                              |
+|                 |            |       |   $a->[23] = $a->[22];\n                                                                                                                              |
+|                 |            |       |   $a->[25] = $a->[24];\n                                                                                                                              |
+|                 |            |       |   $a->[27] = $a->[26];\n                                                                                                                              |
 |                 |            |       |   $a;\n                                                                                                                                               |
 |                 |            |       | }                                                                                                                                                     |
 |                 |            |       |                                                                                                                                                       |
@@ -1423,6 +1425,7 @@ yath -v t/Elevate-OS_detect_changes.t
 |                 |            |       |   qr/(?^u:^MariaDB[0-9]+$)/,\n                                                                                                                        |
 |                 |            |       |   qr/(?^u:^alt-common(?:-rollout-[0-9]+(?:-bypass)?)?$)/,\n                                                                                           |
 |                 |            |       |   qr/(?^u:^centos-kernel(?:-experimental)?$)/,\n                                                                                                      |
+|                 |            |       |   qr/(?^u:^comet-backup$)/,\n                                                                                                                         |
 |                 |            |       |   qr/(?^u:^elasticsearch(?:7\.x)?$)/,\n                                                                                                               |
 |                 |            |       |   qr/(?^u:^elevate(?:-source)?$)/,\n                                                                                                                  |
 |                 |            |       |   qr/(?^u:^epel(?:-testing)?$)/,\n                                                                                                                    |
@@ -1470,6 +1473,7 @@ yath -v t/Elevate-OS_detect_changes.t
 |                 |            |       |   qr/(?^u:^cloudlinux-(?:x86_64|aarch64|i386)-server-[0-9]+(?:-(?:source|debuginfo))?$)/,\n                                                           |
 |                 |            |       |   qr/(?^u:^cloudlinux-\$basearch-server-\$releasever$)/,\n                                                                                            |
 |                 |            |       |   qr/(?^u:^cloudlinux-rollout(?:-[0-9]+)?$)/,\n                                                                                                       |
+|                 |            |       |   qr/(?^u:^comet-backup$)/,\n                                                                                                                         |
 |                 |            |       |   qr/(?^u:^elasticsearch(?:7\.x)?$)/,\n                                                                                                               |
 |                 |            |       |   qr/(?^u:^elevate(?:-source)?$)/,\n                                                                                                                  |
 |                 |            |       |   qr/(?^u:^epel(?:-testing)?$)/,\n                                                                                                                    |
@@ -1523,6 +1527,7 @@ yath -v t/Elevate-OS_detect_changes.t
 |                 |            |       |   qr/(?^u:^cloudlinux-(?:x86_64|aarch64|i386)-server-[0-9]+(?:-(?:source|debuginfo))?$)/,\n                                                           |
 |                 |            |       |   qr/(?^u:^cloudlinux-\$basearch-server-\$releasever$)/,\n                                                                                            |
 |                 |            |       |   qr/(?^u:^cloudlinux-rollout(?:-[0-9]+)?$)/,\n                                                                                                       |
+|                 |            |       |   qr/(?^u:^comet-backup$)/,\n                                                                                                                         |
 |                 |            |       |   qr/(?^u:^elasticsearch(?:7\.x)?$)/,\n                                                                                                               |
 |                 |            |       |   qr/(?^u:^elevate(?:-source)?$)/,\n                                                                                                                  |
 |                 |            |       |   qr/(?^u:^epel(?:-testing)?$)/,\n                                                                                                                    |

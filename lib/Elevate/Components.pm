@@ -73,6 +73,7 @@ use Elevate::Components::UpdateSystem           ();
 use Elevate::Components::WHM                    ();
 use Elevate::Components::WPToolkit              ();
 use Elevate::Components::Acronis                ();
+use Elevate::Components::Comet                  ();
 
 use Simple::Accessor qw(
   cpev
@@ -147,6 +148,7 @@ our @NOOP_CHECKS = qw{
   cPanelPlugins
   cPanelPrep
   Acronis
+  Comet
 };
 
 push @CHECKS, @NOOP_CHECKS;
