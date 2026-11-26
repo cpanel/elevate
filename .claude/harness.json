@@ -1,10 +1,18 @@
 {
+  "hub": "webpros-cpanel/cpanel-whm-dc-hub",
   "harness": {
     "plugin": "engineering-harness",
-    "version": "1.62.1",
-    "resolved": "1.62.1",
-    "repoVersion": 28,
-    "recordedAt": "2026-11-06T23:00:35.194Z"
+    "version": "1.78.0",
+    "resolved": "1.78.0",
+    "repoVersion": 40,
+    "recordedAt": "2026-11-25T23:04:52.459Z"
   },
-  "target": "repo"
+  "target": "repo",
+  "managed": {
+    ".github/pr-body-lint/pr-body-lint.mjs": {
+      "plugin": "engineering-harness",
+      "source": "templates/pr-body/pr-body-lint.mjs",
+      "sha256": "333ed46bea2d8ea333891d084cba05a617e44328d41afc2d2bc0cf9dd08d1022"
+    }
+  }
 }

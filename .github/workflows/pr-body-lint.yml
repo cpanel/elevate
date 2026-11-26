@@ -23,6 +23,14 @@ on:
 # the job dies with MODULE_NOT_FOUND having never read the body. The branch name resolves to the
 # current tip, which is still base and still beyond the pull request's reach.
 #
+# TITLE, BRANCH, COMMITS. The story key rule (EP-RWY-22-04) reads a hub story id from the title,
+# the body or the branch, and exempts a PR whose commits are all chore(kits) / chore(jira), so the
+# job passes the title, the head branch and the commit subjects in, merge commits left out: a
+# `Merge branch 'main'` would otherwise cancel the exemption. Every value arrives through the
+# environment, never interpolated into a script. The subjects need a fetch of base and head: the
+# checkout above holds the base tip alone. A failed fetch leaves PR_COMMITS empty, which exempts
+# nothing, and warns; the job does not die on it.
+#
 # RUNNER. `runs-on` is set at install time to the org's self-hosted runner group. Never a
 # GitHub-hosted runner: those burn paid minutes.
 
@@ -52,8 +60,28 @@ jobs:
         with:
           node-version: 22
 
+      - name: Collect the commit subjects
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git fetch --no-tags --depth=200 origin "+refs/heads/$BASE_REF:refs/remotes/origin/$BASE_REF" "$HEAD_SHA" &&
+             git merge-base "refs/remotes/origin/$BASE_REF" "$HEAD_SHA" >/dev/null; then
+            subjects=$(git log --no-merges --format=%s "refs/remotes/origin/$BASE_REF..$HEAD_SHA")
+          else
+            # No fetch, or no merge base inside the 200-commit window: the list would be partial, and a
+            # partial list of chore subjects must never grant the exemption.
+            echo "::warning title=pr-body-lint::cannot read every PR commit; the chore(kits)/chore(jira) exemption is off for this run."
+            subjects=""
+          fi
+          # A random delimiter, so no commit subject can end the value early.
+          delim="PR_COMMITS_$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
+          { echo "PR_COMMITS<<$delim"; printf '%s\n' "$subjects"; echo "$delim"; } >> "$GITHUB_ENV"
+
       - name: Check the PR description
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: node .github/pr-body-lint/pr-body-lint.mjs check --format github
