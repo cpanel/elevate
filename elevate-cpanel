@@ -2804,8 +2804,9 @@ EOS
 
     use cPstrict;
 
-    use Elevate::OS     ();
-    use Elevate::PkgMgr ();
+    use Elevate::Constants ();
+    use Elevate::OS        ();
+    use Elevate::PkgMgr    ();
 
     use Cpanel::Pkgr  ();
     use File::Slurper ();
@@ -2818,11 +2819,6 @@ EOS
     BEGIN { push @ISA, qw(Elevate::Components::Base); }
 
     use constant ELS_PACKAGE => 'els-define';
-
-    use constant ALT_COMMON_REPO_FILES => qw{
-      /etc/yum.repos.d/alt-common-els.repo
-      /etc/yum.repos.d/alt-common-els-rollout.repo
-    };
 
     sub pre_distro_upgrade ($self) {
 
@@ -2846,20 +2842,34 @@ EOS
 
     sub post_distro_upgrade ($self) {
 
-        return unless Elevate::OS::update_alt_common_repos();
+        return unless Elevate::OS::update_tuxcare_els_repos();
 
-        $self->_update_alt_common_repos();
+        $self->_update_tuxcare_els_repos();
 
         return;
     }
 
-    sub _update_alt_common_repos ($self) {
+    my $TUXCARE_BASEURL = qr{
+    ^[ \t]*baseurl[ \t]*=[ \t]*
+    https?://(?:[^/\s\@]*\@)?[^/\s\@:]*\.tuxcare\.com(?::[0-9]+)?(?=/)
+}xmi;
+
+    sub _update_tuxcare_els_repos ($self) {
 
         my $from = Elevate::OS::original_os_major();
         my $to   = Elevate::OS::expected_post_upgrade_major();
 
-        foreach my $file (ALT_COMMON_REPO_FILES) {
-            next unless -e $file;
+        my $repo_dir = Elevate::Constants::YUM_REPOS_D;
+
+        opendir( my $dh, $repo_dir ) or do {
+            WARN("Could not read $repo_dir: $!");
+            return;
+        };
+        my @files = sort map { "$repo_dir/$_" } grep { m{\.repo\z} } readdir $dh;
+        closedir $dh;
+
+        foreach my $file (@files) {
+            next unless -f $file;
 
             my $contents = eval { File::Slurper::read_text($file) };
             if ( !defined $contents ) {
@@ -2867,8 +2877,10 @@ EOS
                 next;
             }
 
+            next unless $contents =~ $TUXCARE_BASEURL;
+
             my $updated = $contents;
-            $updated =~ s{^([ \t]*baseurl[ \t]*=[ \t]*\S*/el/)\Q$from\E(/)}{$1$to$2}gmi;
+            $updated =~ s{($TUXCARE_BASEURL\S*/el/)\Q$from\E(/)}{$1$to$2}g;
 
             if ( $updated eq $contents ) {
                 DEBUG("No el$from baseurl found in $file; leaving it unchanged.");
@@ -8709,7 +8721,7 @@ EOF
             'supports_named_tiers',                 # This is used to determine if the OS is eligible to upgrade on any named tier (RELEASE, STABLE, etc)
             'supports_postgresql',                  # This is used to determine if postgresql is supported for this upgrade
             'supports_wp_toolkit',                  # This is used to determine if WP Toolkit can be reinstalled on the OS we are upgrading to
-            'update_alt_common_repos',              # This is used to determine if the TuxCare alt-common ELS repos need to be repointed at the upgraded distro
+            'update_tuxcare_els_repos',             # This is used to determine if the TuxCare ELS repos need to be repointed at the upgraded distro
             'upgrade_to_pretty_name',               # Returns the pretty name of the OS we are upgrading to (i.e. 'Ubuntu 22')
             'vetted_apt_lists',                     # This is a list of known apt lists that we do not block on
             'vetted_mysql_yum_repo_ids',            # This is a list of known mysql yum repo ids
@@ -9089,12 +9101,15 @@ EOF
     );
 
     use constant vetted_yum_repo => (
-        qr/^alt-common(?:-rollout-[0-9]+(?:-bypass)?)?$/,    # TuxCare alt-common-release: base and gradual-rollout slots
+        qr/^alt-common(?:-rollout-[0-9]+(?:-bypass)?)?$/,                        # TuxCare alt-common-release: base and gradual-rollout slots
+        qr/^alt-(?:python|nodejs|ruby)(?:-els-rollout-[0-9]+(?:-bypass)?)?$/,    # TuxCare els-{python,nodejs,ruby}-release: base and rollout slots
+        'php-els',                                                               # TuxCare els-php-release: base repo
+        qr/^alt-php-els-rollout-[0-9]+(?:-bypass)?$/,                            # TuxCare els-php-release: rollout slots
         'c7-media',
 
         qr/^(?:C7\.[0-9]\.[0-9]{4}-)?(?:base|updates|extras|centosplus|fasttrack|cr|baseos|appstream|crb|powertools)(?:-(?:source|debuginfo))?$/,
 
-        qr/^comet-backup$/,                                  # Comet Backup agent repo
+        qr/^comet-backup$/,                                                      # Comet Backup agent repo
         qr/^centos-kernel(?:-experimental)?$/,
         'cp-dev-tools',
         'cpanel-addons-production-feed',
@@ -9184,7 +9199,7 @@ EOF
     use constant supports_named_tiers             => 0;
     use constant supports_postgresql              => 1;
     use constant supports_wp_toolkit              => 1;
-    use constant update_alt_common_repos          => 1;
+    use constant update_tuxcare_els_repos         => 1;
     use constant upgrade_to_pretty_name           => undef;
     use constant vetted_apt_lists                 => {};
     use constant yum_conf_needs_plugins           => 0;
@@ -9258,7 +9273,7 @@ EOF
     use constant supports_named_tiers             => 0;
     use constant supports_postgresql              => 0;
     use constant supports_wp_toolkit              => 1;
-    use constant update_alt_common_repos          => 0;
+    use constant update_tuxcare_els_repos         => 0;
     use constant upgrade_to_pretty_name           => undef;
     use constant vetted_apt_lists                 => undef;
     use constant vetted_mysql_yum_repo_ids        => undef;

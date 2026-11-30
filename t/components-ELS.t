@@ -25,8 +25,21 @@ use cPstrict;
 
 my $mock_stage_file = Test::MockFile->file( '/var/cpanel/elevate', '' );
 
-my $ALT_COMMON         = '/etc/yum.repos.d/alt-common-els.repo';
-my $ALT_COMMON_ROLLOUT = '/etc/yum.repos.d/alt-common-els-rollout.repo';
+my $REPOS_D = '/etc/yum.repos.d';
+
+my $ALT_COMMON         = "$REPOS_D/alt-common-els.repo";
+my $ALT_COMMON_ROLLOUT = "$REPOS_D/alt-common-els-rollout.repo";
+
+# Every file the TuxCare ELS *-release packages install
+my @ELS_FILES = map { "$REPOS_D/$_" } qw{
+  alt-common-els.repo     alt-common-els-rollout.repo
+  alt-nodejs-els.repo     alt-nodejs-els-rollout.repo
+  alt-python-els.repo     alt-python-els-rollout.repo
+  alt-ruby-els.repo       alt-ruby-els-rollout.repo
+  php-els.repo            php-els-rollout.repo
+};
+
+my $mock_repos_d = Test::MockFile->dir($REPOS_D);
 
 my $comp = cpev->new->get_component('ELS');
 
@@ -61,43 +74,59 @@ EOS
 my $expected_rollout_el8 = $pinned_rollout_el7;
 $expected_rollout_el8 =~ s{/el/7/}{/el/8/}g;
 
-{
-    note 'post_distro_upgrade repoints the alt-common repos on CloudLinux 7 too';
+# The baseurl shapes of every TuxCare ELS repo file, captured from a
+# CloudLinux 8 server.  The main repos carry the ELS token in the path, or for
+# php-els as userinfo in front of the host.
+sub els_repo_contents ($major) {
+    my %contents;
+    foreach my $product (qw{nodejs python ruby}) {
+        $contents{"$REPOS_D/alt-$product-els.repo"} = <<~"EOS";
+        [alt-$product]
+        baseurl = https://repo.alt.tuxcare.com/alt-$product-els/\$alt${product}elstoken/rpm/el/$major/stable/\$basearch/
+        enabled=0
+        EOS
+        $contents{"$REPOS_D/alt-$product-els-rollout.repo"} = <<~"EOS";
+        [alt-$product-els-rollout-1]
+        baseurl = https://rollout.alt.tuxcare.com/alt-$product-els/slot-1/rpm/el/$major/\$basearch/
+        enabled=1
 
-    set_os_to( 'cloud', 7 );
-
-    my $mock_alt     = Test::MockFile->file( $ALT_COMMON,         $pinned_el7 );
-    my $mock_rollout = Test::MockFile->file( $ALT_COMMON_ROLLOUT, $pinned_rollout_el7 );
-
-    is( $comp->post_distro_upgrade(), undef, 'post_distro_upgrade succeeds' );
-
-    is( $mock_alt->contents(),     $expected_el8,         'alt-common-els.repo now points at el8' );
-    is( $mock_rollout->contents(), $expected_rollout_el8, 'every rollout slot now points at el8' );
-
-    message_seen( 'INFO', "Updated $ALT_COMMON to use the el8 repos." );
-    message_seen( 'INFO', "Updated $ALT_COMMON_ROLLOUT to use the el8 repos." );
-    no_messages_seen();
+        [alt-$product-els-rollout-1-bypass]
+        baseurl = https://rollout.alt.tuxcare.com/alt-$product-els/slot-1-bypass/rpm/el/$major/\$basearch/
+        enabled=0
+        EOS
+    }
+    $contents{"$REPOS_D/php-els.repo"} = <<~"EOS";
+    [php-els]
+    baseurl = https://\$phpelstoken:\@repo.alt.tuxcare.com/alt-php-els/rpm/el/$major/stable/\$basearch/
+    enabled=0
+    EOS
+    $contents{"$REPOS_D/php-els-rollout.repo"} = <<~"EOS";
+    [alt-php-els-rollout-1]
+    baseurl = https://rollout.alt.tuxcare.com/alt-php-els/slot-1/rpm/el/$major/\$basearch/
+    enabled=1
+    EOS
+    $contents{$ALT_COMMON}         = $pinned_el7         =~ s{/el/7/}{/el/$major/}gr;
+    $contents{$ALT_COMMON_ROLLOUT} = $pinned_rollout_el7 =~ s{/el/7/}{/el/$major/}gr;
+    return \%contents;
 }
 
-{
-    note 'post_distro_upgrade repoints from whatever major the OS started on';
+foreach my $upgrade ( [ 'cent', 7, 8 ], [ 'cloud', 7, 8 ], [ 'alma', 8, 9 ], [ 'cloud', 8, 9 ] ) {
+    my ( $distro, $from, $to ) = @$upgrade;
 
-    set_os_to( 'alma', 8 );
+    note "post_distro_upgrade repoints every TuxCare ELS repo on $distro $from";
 
-    my $pinned_el8 = $pinned_el7;
-    $pinned_el8 =~ s{/el/7/}{/el/8/}g;
+    set_os_to( $distro, $from );
 
-    my $expected_el9 = $pinned_el7;
-    $expected_el9 =~ s{/el/7/}{/el/9/}g;
+    my $pinned   = els_repo_contents($from);
+    my $expected = els_repo_contents($to);
 
-    my $mock_alt     = Test::MockFile->file( $ALT_COMMON, $pinned_el8 );
-    my $mock_rollout = Test::MockFile->file($ALT_COMMON_ROLLOUT);          # does not exist
+    my @mocks = map { Test::MockFile->file( $_, $pinned->{$_} ) } @ELS_FILES;
 
     is( $comp->post_distro_upgrade(), undef, 'post_distro_upgrade succeeds' );
 
-    is( $mock_alt->contents(), $expected_el9, 'alt-common-els.repo now points at el9' );
+    is( $_->contents(), $expected->{ $_->path() }, $_->path() . " now points at el$to" ) foreach @mocks;
 
-    message_seen( 'INFO', "Updated $ALT_COMMON to use the el9 repos." );
+    message_seen( 'INFO', "Updated $_ to use the el$to repos." ) foreach sort @ELS_FILES;
     no_messages_seen();
 }
 
@@ -113,24 +142,6 @@ $expected_rollout_el8 =~ s{/el/7/}{/el/8/}g;
     is( $mock_alt->contents(),        $pinned_el7,         'alt-common repo file is left untouched' );
     is( $mock_rollout->contents(),    $pinned_rollout_el7, 'alt-common rollout repo file is left untouched' );
 
-    no_messages_seen();
-}
-
-{
-    note 'post_distro_upgrade repoints the alt-common repos at el8';
-
-    set_os_to( 'cent', 7 );
-
-    my $mock_alt     = Test::MockFile->file( $ALT_COMMON,         $pinned_el7 );
-    my $mock_rollout = Test::MockFile->file( $ALT_COMMON_ROLLOUT, $pinned_rollout_el7 );
-
-    is( $comp->post_distro_upgrade(), undef, 'post_distro_upgrade succeeds' );
-
-    is( $mock_alt->contents(),     $expected_el8,         'alt-common-els.repo now points at el8' );
-    is( $mock_rollout->contents(), $expected_rollout_el8, 'every rollout slot now points at el8' );
-
-    message_seen( 'INFO', "Updated $ALT_COMMON to use the el8 repos." );
-    message_seen( 'INFO', "Updated $ALT_COMMON_ROLLOUT to use the el8 repos." );
     no_messages_seen();
 }
 
@@ -160,12 +171,11 @@ $expected_rollout_el8 =~ s{/el/7/}{/el/8/}g;
     my $unrelated = <<~'EOS';
     [alt-common]
     baseurl = https://repo.alt.tuxcare.com/alt-common/rpm/el7/stable/$basearch/
-    #baseurl = https://example.com/el/7/
+    #baseurl = https://repo.alt.tuxcare.com/alt-common/rpm/el/7/stable/$basearch/
     enabled=1
     EOS
 
-    my $mock_alt     = Test::MockFile->file( $ALT_COMMON, $unrelated );
-    my $mock_rollout = Test::MockFile->file($ALT_COMMON_ROLLOUT);         # does not exist
+    my $mock_alt = Test::MockFile->file( $ALT_COMMON, $unrelated );
 
     is( $comp->post_distro_upgrade(), undef,      'post_distro_upgrade succeeds' );
     is( $mock_alt->contents(),        $unrelated, 'nothing rewritten when no /el/7/ baseurl is present' );
@@ -175,12 +185,48 @@ $expected_rollout_el8 =~ s{/el/7/}{/el/8/}g;
 }
 
 {
+    note 'repos that are not served by TuxCare are left alone';
+
+    set_os_to( 'cloud', 8 );
+
+    my %others = (
+        "$REPOS_D/third-party.repo" => <<~'EOS',
+        [third-party]
+        baseurl = https://mirror.example.com/rpm/el/8/$basearch/
+        enabled=1
+        EOS
+        "$REPOS_D/lookalike.repo" => <<~'EOS',
+        [lookalike]
+        baseurl = https://repo.tuxcare.com.example.com/alt-python-els/rpm/el/8/$basearch/
+        enabled=1
+        EOS
+        "$REPOS_D/mentions-tuxcare.repo" => <<~'EOS',
+        [mentions-tuxcare]
+        name = see https://repo.alt.tuxcare.com/alt-python-els/rpm/el/8/
+        baseurl = https://mirror.example.com/tuxcare.com/rpm/el/8/$basearch/
+        enabled=1
+        EOS
+        "$REPOS_D/alt-python-els.repo.rpmnew" => <<~'EOS',
+        [alt-python]
+        baseurl = https://repo.alt.tuxcare.com/alt-python-els/rpm/el/8/stable/$basearch/
+        EOS
+    );
+
+    my @mocks = map { Test::MockFile->file( $_, $others{$_} ) } sort keys %others;
+
+    is( $comp->post_distro_upgrade(), undef, 'post_distro_upgrade succeeds' );
+
+    is( $_->contents(), $others{ $_->path() }, $_->path() . ' is left untouched' ) foreach @mocks;
+
+    no_messages_seen();
+}
+
+{
     note 'a failed write warns and does not claim success';
 
     set_os_to( 'cent', 7 );
 
-    my $mock_alt     = Test::MockFile->file( $ALT_COMMON, $pinned_el7 );
-    my $mock_rollout = Test::MockFile->file($ALT_COMMON_ROLLOUT);          # does not exist
+    my $mock_alt = Test::MockFile->file( $ALT_COMMON, $pinned_el7 );
 
     my $mock_slurper = Test::MockModule->new('File::Slurper');
     $mock_slurper->redefine( write_text => sub { die "disk is full\n" } );
@@ -198,8 +244,7 @@ $expected_rollout_el8 =~ s{/el/7/}{/el/8/}g;
 
     set_os_to( 'cent', 7 );
 
-    my $mock_alt     = Test::MockFile->file( $ALT_COMMON, $pinned_el7 );
-    my $mock_rollout = Test::MockFile->file($ALT_COMMON_ROLLOUT);          # does not exist
+    my $mock_alt = Test::MockFile->file( $ALT_COMMON, $pinned_el7 );
 
     my $mock_slurper = Test::MockModule->new('File::Slurper');
     $mock_slurper->redefine( read_text => sub { die "permission denied\n" } );

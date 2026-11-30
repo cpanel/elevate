@@ -1190,22 +1190,22 @@ yath -v t/Elevate-OS_detect_changes.t
 ---
 
 
-## update_alt_common_repos
+## update_tuxcare_els_repos
 
 ---
 ```
-+-------------------------+------------+-------+-------------------------+
-| key                     | distro     | major | update_alt_common_repos |
-+-------------------------+------------+-------+-------------------------+
-| update_alt_common_repos | AlmaLinux  | 8     | 1                       |
-| update_alt_common_repos | AlmaLinux  | 9     | 1                       |
-| update_alt_common_repos | CentOS     | 7     | 1                       |
-| update_alt_common_repos | CloudLinux | 7     | 1                       |
-| update_alt_common_repos | CloudLinux | 8     | 1                       |
-| update_alt_common_repos | Ubuntu     | 20    | 0                       |
-| update_alt_common_repos | Ubuntu     | 22    | 0                       |
-| update_alt_common_repos | Ubuntu     | 24    | 0                       |
-+-------------------------+------------+-------+-------------------------+
++--------------------------+------------+-------+--------------------------+
+| key                      | distro     | major | update_tuxcare_els_repos |
++--------------------------+------------+-------+--------------------------+
+| update_tuxcare_els_repos | AlmaLinux  | 8     | 1                        |
+| update_tuxcare_els_repos | AlmaLinux  | 9     | 1                        |
+| update_tuxcare_els_repos | CentOS     | 7     | 1                        |
+| update_tuxcare_els_repos | CloudLinux | 7     | 1                        |
+| update_tuxcare_els_repos | CloudLinux | 8     | 1                        |
+| update_tuxcare_els_repos | Ubuntu     | 20    | 0                        |
+| update_tuxcare_els_repos | Ubuntu     | 22    | 0                        |
+| update_tuxcare_els_repos | Ubuntu     | 24    | 0                        |
++--------------------------+------------+-------+--------------------------+
 ```
 ---
 
@@ -1403,7 +1403,9 @@ yath -v t/Elevate-OS_detect_changes.t
 |                 |            |       |     qr/(?^u:^EA4(?:-c\$releasever)?$)/,\n                                                                                                             |
 |                 |            |       |     qr/(?^u:^MariaDB[0-9]+$)/,\n                                                                                                                      |
 |                 |            |       |     'fix',\n                                                                                                                                          |
+|                 |            |       |     qr/(?^u:^alt-(?:python|nodejs|ruby)(?:-els-rollout-[0-9]+(?:-bypass)?)?$)/,\n                                                                     |
 |                 |            |       |     qr/(?^u:^alt-common(?:-rollout-[0-9]+(?:-bypass)?)?$)/,\n                                                                                         |
+|                 |            |       |     qr/(?^u:^alt-php-els-rollout-[0-9]+(?:-bypass)?$)/,\n                                                                                             |
 |                 |            |       |     qr/(?^u:^centos-kernel(?:-experimental)?$)/,\n                                                                                                    |
 |                 |            |       |     qr/(?^u:^comet-backup$)/,\n                                                                                                                       |
 |                 |            |       |     qr/(?^u:^elasticsearch(?:7\.x)?$)/,\n                                                                                                             |
@@ -1444,18 +1446,19 @@ yath -v t/Elevate-OS_detect_changes.t
 |                 |            |       |     "influxdb",\n                                                                                                                                     |
 |                 |            |       |     "jetapps",\n                                                                                                                                      |
 |                 |            |       |     "kernelcare",\n                                                                                                                                   |
+|                 |            |       |     "php-els",\n                                                                                                                                      |
 |                 |            |       |     "platform360-cpanel",\n                                                                                                                           |
 |                 |            |       |     "powertools",\n                                                                                                                                   |
 |                 |            |       |     "r1soft",\n                                                                                                                                       |
 |                 |            |       |   ];\n                                                                                                                                                |
 |                 |            |       |   $a->[4] = $a->[3];\n                                                                                                                                |
-|                 |            |       |   $a->[15] = $a->[14];\n                                                                                                                              |
 |                 |            |       |   $a->[17] = $a->[16];\n                                                                                                                              |
 |                 |            |       |   $a->[19] = $a->[18];\n                                                                                                                              |
 |                 |            |       |   $a->[21] = $a->[20];\n                                                                                                                              |
 |                 |            |       |   $a->[23] = $a->[22];\n                                                                                                                              |
 |                 |            |       |   $a->[25] = $a->[24];\n                                                                                                                              |
 |                 |            |       |   $a->[27] = $a->[26];\n                                                                                                                              |
+|                 |            |       |   $a->[29] = $a->[28];\n                                                                                                                              |
 |                 |            |       |   $a;\n                                                                                                                                               |
 |                 |            |       | }                                                                                                                                                     |
 |                 |            |       |                                                                                                                                                       |
@@ -1466,7 +1469,9 @@ yath -v t/Elevate-OS_detect_changes.t
 |                 |            |       |     qr/(?^u:^EA4(?:-c\$releasever)?$)/,\n                                                                                                             |
 |                 |            |       |     qr/(?^u:^MariaDB[0-9]+$)/,\n                                                                                                                      |
 |                 |            |       |     'fix',\n                                                                                                                                          |
+|                 |            |       |     qr/(?^u:^alt-(?:python|nodejs|ruby)(?:-els-rollout-[0-9]+(?:-bypass)?)?$)/,\n                                                                     |
 |                 |            |       |     qr/(?^u:^alt-common(?:-rollout-[0-9]+(?:-bypass)?)?$)/,\n                                                                                         |
+|                 |            |       |     qr/(?^u:^alt-php-els-rollout-[0-9]+(?:-bypass)?$)/,\n                                                                                             |
 |                 |            |       |     qr/(?^u:^centos-kernel(?:-experimental)?$)/,\n                                                                                                    |
 |                 |            |       |     qr/(?^u:^comet-backup$)/,\n                                                                                                                       |
 |                 |            |       |     qr/(?^u:^elasticsearch(?:7\.x)?$)/,\n                                                                                                             |
@@ -1506,17 +1511,18 @@ yath -v t/Elevate-OS_detect_changes.t
 |                 |            |       |     "influxdb",\n                                                                                                                                     |
 |                 |            |       |     "jetapps",\n                                                                                                                                      |
 |                 |            |       |     "kernelcare",\n                                                                                                                                   |
+|                 |            |       |     "php-els",\n                                                                                                                                      |
 |                 |            |       |     "platform360-cpanel",\n                                                                                                                           |
 |                 |            |       |     "r1soft",\n                                                                                                                                       |
 |                 |            |       |   ];\n                                                                                                                                                |
 |                 |            |       |   $a->[4] = $a->[3];\n                                                                                                                                |
-|                 |            |       |   $a->[15] = $a->[14];\n                                                                                                                              |
 |                 |            |       |   $a->[17] = $a->[16];\n                                                                                                                              |
 |                 |            |       |   $a->[19] = $a->[18];\n                                                                                                                              |
 |                 |            |       |   $a->[21] = $a->[20];\n                                                                                                                              |
 |                 |            |       |   $a->[23] = $a->[22];\n                                                                                                                              |
 |                 |            |       |   $a->[25] = $a->[24];\n                                                                                                                              |
 |                 |            |       |   $a->[27] = $a->[26];\n                                                                                                                              |
+|                 |            |       |   $a->[29] = $a->[28];\n                                                                                                                              |
 |                 |            |       |   $a;\n                                                                                                                                               |
 |                 |            |       | }                                                                                                                                                     |
 |                 |            |       |                                                                                                                                                       |
@@ -1525,7 +1531,9 @@ yath -v t/Elevate-OS_detect_changes.t
 |                 |            |       |   qr/(?^u:^EA4(?:-\$os_name_prefix\$releasever)?$)/,\n                                                                                                |
 |                 |            |       |   qr/(?^u:^EA4(?:-c\$releasever)?$)/,\n                                                                                                               |
 |                 |            |       |   qr/(?^u:^MariaDB[0-9]+$)/,\n                                                                                                                        |
+|                 |            |       |   qr/(?^u:^alt-(?:python|nodejs|ruby)(?:-els-rollout-[0-9]+(?:-bypass)?)?$)/,\n                                                                       |
 |                 |            |       |   qr/(?^u:^alt-common(?:-rollout-[0-9]+(?:-bypass)?)?$)/,\n                                                                                           |
+|                 |            |       |   qr/(?^u:^alt-php-els-rollout-[0-9]+(?:-bypass)?$)/,\n                                                                                               |
 |                 |            |       |   qr/(?^u:^centos-kernel(?:-experimental)?$)/,\n                                                                                                      |
 |                 |            |       |   qr/(?^u:^comet-backup$)/,\n                                                                                                                         |
 |                 |            |       |   qr/(?^u:^elasticsearch(?:7\.x)?$)/,\n                                                                                                               |
@@ -1559,6 +1567,7 @@ yath -v t/Elevate-OS_detect_changes.t
 |                 |            |       |   "influxdb",\n                                                                                                                                       |
 |                 |            |       |   "jetapps",\n                                                                                                                                        |
 |                 |            |       |   "kernelcare",\n                                                                                                                                     |
+|                 |            |       |   "php-els",\n                                                                                                                                        |
 |                 |            |       |   "platform360-cpanel",\n                                                                                                                             |
 |                 |            |       |   "r1soft",\n                                                                                                                                         |
 |                 |            |       | ]                                                                                                                                                     |
@@ -1568,7 +1577,9 @@ yath -v t/Elevate-OS_detect_changes.t
 |                 |            |       |   qr/(?^u:^EA4(?:-\$os_name_prefix\$releasever)?$)/,\n                                                                                                |
 |                 |            |       |   qr/(?^u:^EA4(?:-c\$releasever)?$)/,\n                                                                                                               |
 |                 |            |       |   qr/(?^u:^MariaDB[0-9]+$)/,\n                                                                                                                        |
+|                 |            |       |   qr/(?^u:^alt-(?:python|nodejs|ruby)(?:-els-rollout-[0-9]+(?:-bypass)?)?$)/,\n                                                                       |
 |                 |            |       |   qr/(?^u:^alt-common(?:-rollout-[0-9]+(?:-bypass)?)?$)/,\n                                                                                           |
+|                 |            |       |   qr/(?^u:^alt-php-els-rollout-[0-9]+(?:-bypass)?$)/,\n                                                                                               |
 |                 |            |       |   qr/(?^u:^centos-kernel(?:-experimental)?$)/,\n                                                                                                      |
 |                 |            |       |   qr/(?^u:^cl-mysql(?:-meta)?)/,\n                                                                                                                    |
 |                 |            |       |   qr/(?^u:^cloudlinux(?:-(?:base|updates(?:-testing)?|extras|compat|imunify360|elevate))?$)/,\n                                                       |
@@ -1613,6 +1624,7 @@ yath -v t/Elevate-OS_detect_changes.t
 |                 |            |       |   "kernelcare",\n                                                                                                                                     |
 |                 |            |       |   "mysqclient",\n                                                                                                                                     |
 |                 |            |       |   "mysql-debuginfo",\n                                                                                                                                |
+|                 |            |       |   "php-els",\n                                                                                                                                        |
 |                 |            |       |   "platform360-cpanel",\n                                                                                                                             |
 |                 |            |       |   "r1soft",\n                                                                                                                                         |
 |                 |            |       | ]                                                                                                                                                     |
@@ -1622,7 +1634,9 @@ yath -v t/Elevate-OS_detect_changes.t
 |                 |            |       |   qr/(?^u:^EA4(?:-\$os_name_prefix\$releasever)?$)/,\n                                                                                                |
 |                 |            |       |   qr/(?^u:^EA4(?:-c\$releasever)?$)/,\n                                                                                                               |
 |                 |            |       |   qr/(?^u:^MariaDB[0-9]+$)/,\n                                                                                                                        |
+|                 |            |       |   qr/(?^u:^alt-(?:python|nodejs|ruby)(?:-els-rollout-[0-9]+(?:-bypass)?)?$)/,\n                                                                       |
 |                 |            |       |   qr/(?^u:^alt-common(?:-rollout-[0-9]+(?:-bypass)?)?$)/,\n                                                                                           |
+|                 |            |       |   qr/(?^u:^alt-php-els-rollout-[0-9]+(?:-bypass)?$)/,\n                                                                                               |
 |                 |            |       |   qr/(?^u:^centos-kernel(?:-experimental)?$)/,\n                                                                                                      |
 |                 |            |       |   qr/(?^u:^cl-mysql(?:-meta)?)/,\n                                                                                                                    |
 |                 |            |       |   qr/(?^u:^cloudlinux(?:-(?:base|updates(?:-testing)?|extras|compat|imunify360|elevate))?$)/,\n                                                       |
@@ -1670,6 +1684,7 @@ yath -v t/Elevate-OS_detect_changes.t
 |                 |            |       |   "kernelcare",\n                                                                                                                                     |
 |                 |            |       |   "mysqclient",\n                                                                                                                                     |
 |                 |            |       |   "mysql-debuginfo",\n                                                                                                                                |
+|                 |            |       |   "php-els",\n                                                                                                                                        |
 |                 |            |       |   "platform360-cpanel",\n                                                                                                                             |
 |                 |            |       |   "powertools",\n                                                                                                                                     |
 |                 |            |       |   "r1soft",\n                                                                                                                                         |
