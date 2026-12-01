@@ -2721,7 +2721,7 @@ EOS
         }
 
         my $installed_packages = Elevate::PkgMgr::get_installed_pkgs();
-        @server_pkgs = grep { exists $installed_packages->{$_} } @supported_server_pkgs;
+        @server_pkgs = grep { exists $installed_packages->{$_} && !m/-release$/ } @supported_server_pkgs;
 
         return @server_pkgs;
     }

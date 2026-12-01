@@ -1362,7 +1362,7 @@ sub test__get_php_versions_in_use : Test(7) ($self) {
     return;
 }
 
-sub test__get_installed_non_ea_prefix_supported_packages : Test(4) ($self) {
+sub test__get_installed_non_ea_prefix_supported_packages : Test(5) ($self) {
 
     my $cpev = cpev->new();
     my $ea4  = $cpev->get_component('EA4');
@@ -1422,6 +1422,7 @@ sub test__get_installed_non_ea_prefix_supported_packages : Test(4) ($self) {
                 'alt-php1',
                 'alt-php2',
                 'alt-php42',
+                'els-php-release',
             );
         },
     );
@@ -1430,7 +1431,22 @@ sub test__get_installed_non_ea_prefix_supported_packages : Test(4) ($self) {
     $mock_elevate_pkgmgr->redefine(
         get_installed_pkgs => sub {
             return {
-                'alt-php42' => 1,
+                'els-php-release' => 1,
+            };
+        },
+    );
+
+    is(
+        $ea4->_has_non_ea_prefix_packages,
+        0,
+        'An installed *-release package alone does not count as a prefix package to remove',
+    );
+
+    $mock_elevate_pkgmgr->redefine(
+        get_installed_pkgs => sub {
+            return {
+                'alt-php42'       => 1,
+                'els-php-release' => 1,
             };
         },
     );
@@ -1439,7 +1455,7 @@ sub test__get_installed_non_ea_prefix_supported_packages : Test(4) ($self) {
     is(
         \@pkgs,
         ['alt-php42'],
-        'Returns the installed alt prefix package',
+        'Returns the installed alt prefix package and leaves out the installed *-release package',
     );
 
     @pkgs = undef;
