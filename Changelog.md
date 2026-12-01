@@ -1,5 +1,16 @@
 ## ELevate Change Log
 
+##### **2026-12-01** - version 87
+
+* Fixed case RE-1702: Fixed a failure while removing PHP packages before the upgrade on CloudLinux servers that have the TuxCare ELS for PHP release package installed.
+* Fixed case CPANEL-58580: Fixed a failure during the final package update, and an upgrade blocker, on servers that use the TuxCare ELS repositories for alt-python, alt-nodejs, alt-ruby or PHP.
+* Fixed case RE-1694: Preserve the Comet Backup agent through ELevate and allow its repo.
+* Add experimental support for Ubuntu 24.04 to 26.04 upgrades
+* Fixed case RE-1673: Fix stage 4 boot failure with securetmp on RHEL-family upgrades.
+* Fixed case RE-1691: Unsupported YUM repo check no longer vets lookalike repo IDs.
+* Fixed case RE-1676: Rewrite unrecognized Ubuntu APT mirrors before upgrading.
+* Fixed case RE-1676: Rewrite the DigitalOcean APT mirror to the official Ubuntu archive.
+
 ##### **2026-10-22** - version 86
 
 * Fixed case CPANEL-57849: Keep the generated local database password out of process arguments
