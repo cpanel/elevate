@@ -39,7 +39,10 @@ use constant vetted_mysql_yum_repo_ids => (
 );
 
 use constant vetted_yum_repo => (
-    qr/^alt-common(?:-rollout-[0-9]+(?:-bypass)?)?$/,    # TuxCare alt-common-release: base and gradual-rollout slots
+    qr/^alt-common(?:-rollout-[0-9]+(?:-bypass)?)?$/,                        # TuxCare alt-common-release: base and gradual-rollout slots
+    qr/^alt-(?:python|nodejs|ruby)(?:-els-rollout-[0-9]+(?:-bypass)?)?$/,    # TuxCare els-{python,nodejs,ruby}-release: base and rollout slots
+    'php-els',                                                               # TuxCare els-php-release: base repo
+    qr/^alt-php-els-rollout-[0-9]+(?:-bypass)?$/,                            # TuxCare els-php-release: rollout slots
     'c7-media',
 
     # Stock distro repo IDs (CentOS 7 incl. its C7.x.xxxx vault repos, AlmaLinux 8/9) and
@@ -136,7 +139,7 @@ use constant supports_kernelcare              => 1;
 use constant supports_named_tiers             => 0;
 use constant supports_postgresql              => 1;
 use constant supports_wp_toolkit              => 1;
-use constant update_alt_common_repos          => 1;
+use constant update_tuxcare_els_repos         => 1;
 use constant upgrade_to_pretty_name           => undef;
 use constant vetted_apt_lists                 => {};
 use constant yum_conf_needs_plugins           => 0;

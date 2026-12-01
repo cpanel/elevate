@@ -162,6 +162,23 @@ foreach my $id (qw{alt-common-foo myalt-common alt-common-rollout-x}) {
     is $yum->_check_yum_repos(), { $unvetted => 1, $unused_repo_enabled => 1 }, "'$id' is not vetted by the alt-common pattern";
 }
 
+# Repo IDs from TuxCare's els-{python,nodejs,ruby,php}-release packages, as
+# captured from a CloudLinux 8 server (see t/components-ELS.t).
+my @els_repo_ids = (
+    ( map { ( "alt-$_", "alt-$_-els-rollout-1", "alt-$_-els-rollout-12", "alt-$_-els-rollout-1-bypass" ) } qw{python nodejs ruby} ),
+    qw{php-els alt-php-els-rollout-1 alt-php-els-rollout-12 alt-php-els-rollout-1-bypass},
+);
+foreach my $os ( [ 'cent', 7 ], [ 'cloud', 7 ], [ 'alma', 8 ], [ 'cloud', 8 ] ) {
+    set_os_to(@$os);
+    $mock_unknown_repo->contents( join "\n", map { "[$_]\nenabled=1\n" } @els_repo_ids );
+    is $yum->_check_yum_repos(), {}, "@$os: the TuxCare ELS repos and their rollout/bypass slots are vetted";
+}
+
+foreach my $id (qw{alt-python-foo alt-perl alt-python-rollout-1 alt-python-els alt-php alt-php-els php-els-rollout-1 myphp-els alt-php-els-rollout-x}) {
+    $mock_unknown_repo->contents("[$id]\nenabled=1\n");
+    is $yum->_check_yum_repos(), { $unvetted => 1, $unused_repo_enabled => 1 }, "'$id' is not vetted by the TuxCare ELS patterns";
+}
+
 $mock_unknown_repo->contents("[cr ]\nenabled=1\n");
 is $yum->_check_yum_repos(), {}, "trailing whitespace in a section header is ignored";
 
