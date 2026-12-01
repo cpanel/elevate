@@ -1,12 +1,5 @@
 # Claude Code Instructions
 
-## Skills and Agents
-
-At the start of each session, run `git pull` in `/usr/local/webpros-claude-skills/` to
-ensure you have the latest skills and agents. That directory contains project-wide
-skills (under `skills/`) and agents (under `agents/`) that provide commit message
-standards, workflow conventions, and other shared guidance used across WebPros projects.
-
 ## Project Overview
 
 This is the **cPanel ELevate** project — a Perl-based tool that performs in-place OS
