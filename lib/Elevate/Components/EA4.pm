@@ -617,8 +617,17 @@ sub _get_installed_non_ea_prefix_supported_packages ($self) {
         push @supported_server_pkgs, Cpanel::PackMan->instance->list( 'prefix' => "$prefix-" );
     }
 
+    # A prefix list can name a *-release package: TuxCare's alt-php-els-meta
+    # lists els-php-release under the 'alt' prefix.  That package owns repo
+    # files, and cloudlinux-release requires it, so removing it cascades into
+    # protected packages such as systemd and setup and the package manager
+    # refuses the whole removal.  It is not ours to remove or reinstall: keep
+    # it installed, like the other TuxCare *-release packages, which ELevate
+    # never removes.  Leaving it out of this list also keeps its repo files out
+    # of the EA4 config backup, so restoring them cannot undo the repointing
+    # Elevate::Components::ELS does after the upgrade.
     my $installed_packages = Elevate::PkgMgr::get_installed_pkgs();
-    @server_pkgs = grep { exists $installed_packages->{$_} } @supported_server_pkgs;
+    @server_pkgs = grep { exists $installed_packages->{$_} && !m/-release$/ } @supported_server_pkgs;
 
     return @server_pkgs;
 }
